@@ -2,6 +2,7 @@
 const ChatHistory = require('../models/chatHistoryModel');
 const questionService = require('./questionService');
 const logger = require('../config/logger');
+const mongoose = require('mongoose');
 
 class ChatService {
   /**

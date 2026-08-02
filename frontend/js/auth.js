@@ -20,6 +20,7 @@
     const token = window.Api.session.getToken();
 
     if (!token || !user) {
+      console.warn('[Auth] guard() found no valid session — token:', !!token, 'user:', !!user);
       window.location.href = `login.html?next=${encodeURIComponent(window.location.pathname)}`;
       return null;
     }
@@ -81,8 +82,35 @@
       try {
         const result = await window.Api.auth.login(email, password);
         const data = result.data || {};
-        window.Api.session.setSession({ token: data.token, refreshToken: data.refreshToken, user: data.user });
-        window.Toast.success('Welcome back', `Signed in as ${data.user?.name || email}`);
+
+        if (!data.accessToken) {
+          console.error('[Auth] Login response did not include an accessToken. Full response:', result);
+          showAlert(form, 'The server accepted the request but did not return a session token. Check the backend response shape (see console for details).');
+          return;
+        }
+
+        // Store the token first so an immediate /users/me call (if needed) is authenticated.
+        window.Api.session.setSession({ token: data.accessToken, refreshToken: data.refreshToken });
+
+        let user = data.user || null;
+        if (!user) {
+          console.warn('[Auth] Login response had no `user` field — fetching GET /users/me separately.');
+          try {
+            const profileResult = await window.Api.users.getProfile();
+            user = profileResult.data || null;
+          } catch (profileErr) {
+            console.error('[Auth] Fallback /users/me fetch also failed:', profileErr);
+          }
+        }
+
+        if (!user) {
+          window.Api.session.clearSession();
+          showAlert(form, 'Signed in, but could not load your profile. Check the console and your /users/me endpoint.');
+          return;
+        }
+
+        window.Api.session.setSession({ user });
+        window.Toast.success('Welcome back', `Signed in as ${user.name || email}`);
         const next = window.Utils.getParam('next');
         window.location.href = next && next !== 'null' ? next : 'dashboard.html';
       } catch (err) {
@@ -122,10 +150,29 @@
           password: form.password.value
         });
         const data = result.data || {};
-        if (data.token) {
-          window.Api.session.setSession({ token: data.token, refreshToken: data.refreshToken, user: data.user });
-          window.Toast.success('Account created', 'Welcome to Cyber Law AI Assistant');
-          window.location.href = 'dashboard.html';
+
+        if (data.accessToken) {
+          window.Api.session.setSession({ token: data.accessToken, refreshToken: data.refreshToken });
+
+          let user = data.user || null;
+          if (!user) {
+            try {
+              const profileResult = await window.Api.users.getProfile();
+              user = profileResult.data || null;
+            } catch (profileErr) {
+              console.error('[Auth] Fallback /users/me fetch failed after registration:', profileErr);
+            }
+          }
+
+          if (user) {
+            window.Api.session.setSession({ user });
+            window.Toast.success('Account created', 'Welcome to Cyber Law AI Assistant');
+            window.location.href = 'dashboard.html';
+          } else {
+            window.Api.session.clearSession();
+            window.Toast.success('Account created', 'Please sign in to continue');
+            window.location.href = 'login.html';
+          }
         } else {
           window.Toast.success('Account created', 'Please sign in to continue');
           window.location.href = 'login.html';

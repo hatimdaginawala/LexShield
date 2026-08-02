@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Dashboard · Cyber Law AI Assistant</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.css">
+
+<link rel="stylesheet" href="css/variables.css">
+<link rel="stylesheet" href="css/reset.css">
+<link rel="stylesheet" href="css/layout.css">
+<link rel="stylesheet" href="css/sidebar.css">
+<link rel="stylesheet" href="css/navbar.css">
+<link rel="stylesheet" href="css/buttons.css">
+<link rel="stylesheet" href="css/cards.css">
+<link rel="stylesheet" href="css/modals.css">
+<link rel="stylesheet" href="css/utilities.css">
+<link rel="stylesheet" href="css/responsive.css">
+<link rel="stylesheet" href="css/dark-mode.css">
+
+<script>window.APP_CONFIG = { apiBaseUrl: 'http://localhost:5000/api/v1' };</script>
+<script src="js/theme.js"></script>
+</head>
+<body>
+
+<div class="app-shell">
+  <div id="sidebar-root" class="app-sidebar"></div>
+  <div id="topnav-root" class="app-topnav"></div>
+
+  <main class="app-main">
+    <div class="page-container">
+
+      <div class="page-header">
+        <div>
+          <div class="page-header__eyebrow">Overview</div>
+          <h1 class="page-header__title">Dashboard</h1>
+          <p class="page-header__subtitle">A snapshot of your knowledge base, conversations, and recent activity.</p>
+        </div>
+        <div class="page-header__actions">
+          <a href="chat.html" class="btn btn--primary">
+            <i class="fa-solid fa-plus"></i> New conversation
+          </a>
+        </div>
+      </div>
+
+      <!-- Stat cards -->
+      <div class="grid grid-cols-4 mb-6" id="stat-cards"></div>
+
+      <!-- Charts -->
+      <div class="grid grid-cols-2 mb-6">
+        <div class="chart-card">
+          <div class="chart-card__header">
+            <div>
+              <div class="chart-card__title">Documents by Type</div>
+              <div class="chart-card__subtitle">Breakdown of your indexed knowledge base</div>
+            </div>
+          </div>
+          <div class="chart-card__body">
+            <canvas id="chart-by-type"></canvas>
+            <div id="chart-by-type-empty" class="empty-state hidden" style="position:absolute; inset:0;">
+              <i class="fa-regular fa-chart-bar empty-state__icon"></i>
+              <div class="empty-state__title">No documents indexed yet</div>
+              <div class="empty-state__message">Upload Acts, Rules, or Notifications to see this breakdown.</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="chart-card">
+          <div class="chart-card__header">
+            <div>
+              <div class="chart-card__title">Top Acts</div>
+              <div class="chart-card__subtitle">Most represented legislation in your library</div>
+            </div>
+          </div>
+          <div class="chart-card__body">
+            <canvas id="chart-by-act"></canvas>
+            <div id="chart-by-act-empty" class="empty-state hidden" style="position:absolute; inset:0;">
+              <i class="fa-solid fa-scale-balanced empty-state__icon"></i>
+              <div class="empty-state__title">No Acts indexed yet</div>
+              <div class="empty-state__message">Once documents are tagged with an Act name, they'll appear here.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Recent activity / uploads -->
+      <div class="grid grid-cols-2">
+        <div class="list-card">
+          <div class="list-card__header">
+            <div class="list-card__title">Recent Activity</div>
+            <a href="history.html" class="list-card__link">View all</a>
+          </div>
+          <div id="recent-activity-list"></div>
+        </div>
+
+        <div class="list-card">
+          <div class="list-card__header">
+            <div class="list-card__title">Recently Added Documents</div>
+            <a href="documents.html" class="list-card__link">View all</a>
+          </div>
+          <div id="recent-uploads-list"></div>
+        </div>
+      </div>
+
+    </div>
+  </main>
+</div>
+
+<script src="js/utils.js"></script>
+<script src="js/validators.js"></script>
+<script src="js/api.js"></script>
+<script src="js/notifications.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<script src="js/auth.js"></script>
+<script src="js/sidebar.js"></script>
+<script src="js/navbar.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<script src="js/dashboard.js"></script>
+</body>
+</html>

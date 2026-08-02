@@ -10,19 +10,14 @@
  *
  * ROUTE PREFIX (confirmed from backend/server.js): /api/v1/*
  *
- * ⚠ ASSUMED CONTRACTS — the following controllers are currently stubs in
- * the backend (authController, adminController, bookmarkController,
- * caseLawController, userController.getPreferences) and return
- * `data: null`. Until they're implemented, this file assumes the shapes
- * below, inferred from the corresponding Mongoose models. Update the
- * relevant method here if the real implementation differs:
+ * AUTH RESPONSE SHAPE (confirmed from backend/services/authService.js):
+ *   POST /auth/login, /auth/register -> data: { user: <userModel>, accessToken, refreshToken, expiresIn }
+ *   POST /auth/refresh                -> data: { accessToken, refreshToken, expiresIn }
+ *   ⚠ Field is `accessToken`, NOT `token` — generateTokens() in authService.js names it that way.
  *
- *   POST /auth/login, /auth/register  -> data: { user: <userModel>, token, refreshToken }
- *   POST /auth/refresh                -> data: { token, refreshToken }
- *   GET  /admin/stats                 -> data: { totalDocuments, indexedDocuments, totalUsers,
- *                                                 totalConversations, totalBookmarks, storageUsedBytes }
- *   GET  /bookmarks                   -> data: { items: [<bookmark>], pagination? }
- *   GET  /caselaws                    -> data: { items: [<caseLaw>], pagination? }
+ * ⚠ REMAINING STUB CONTROLLERS — still return `data: null` as of the last
+ * check: adminController, bookmarkController, caseLawController,
+ * userController.getPreferences (missing a return statement entirely).
  */
 (function (window) {
   'use strict';
@@ -157,13 +152,13 @@
         skipAuth: true
       });
       const data = result && result.data;
-      if (data && data.token) {
-        setSession({ token: data.token, refreshToken: data.refreshToken });
+      if (data && data.accessToken) {
+        setSession({ token: data.accessToken, refreshToken: data.refreshToken });
         refreshQueue.forEach((resolve) => resolve(true));
         refreshQueue = [];
         return true;
       }
-      throw new Error('No token in refresh response');
+      throw new Error('No accessToken in refresh response');
     } catch (e) {
       refreshQueue.forEach((resolve) => resolve(false));
       refreshQueue = [];
@@ -191,20 +186,23 @@
       resetPassword: (token, password) => request('/auth/reset-password', { method: 'POST', body: { token, password }, skipAuth: true })
     },
 
-    // ---- Chats (chatController — real service, confirmed routes) ----
-    // ⚠ ASSUMED shape for GET /chats/stats (chatService.getStats isn't visible to
-    // the frontend, only the controller). Assumed: { totalChats, totalMessages,
-    // questionsThisWeek, dailyActivity: [{ date, count }] }. Adjust renderCharts()
-    // in dashboard.js if the real shape differs.
+    // ---- Chats (chatController + chatService — CONFIRMED real shapes) ----
+    // GET /chats/stats -> data: { totalChats, totalMessages, lastChatAt }
+    //   ⚠ chatService.getStats() has a bug (missing `require('mongoose')`);
+    //   until fixed it always returns { totalChats:0, totalMessages:0, lastChatAt:null }.
+    // GET /chats       -> data: { chats: [...], pagination: {page,limit,total,totalPages} }
+    //   (pagination nested INSIDE data here, unlike /documents below)
     chats: {
       getStats: () => request('/chats/stats'),
       list: (params) => request('/chats', { params })
     },
 
-    // ---- Documents (documentController — real service, public GETs) ----
-    // ⚠ ASSUMED shape for GET /documents/statistics: { totalDocuments,
-    // indexedDocuments, storageUsedBytes, byAct: [{ actName, count }],
-    // byType: [{ documentType, count }] }.
+    // ---- Documents (documentController + documentService — CONFIRMED real shapes) ----
+    // GET /documents/statistics -> data: { total, indexed, unindexed,
+    //   byType: { [documentType]: count }, byAct: { [actName]: count } }
+    //   (byType/byAct are plain objects keyed by name, not arrays)
+    // GET /documents -> uses ApiResponse.paginated(): `data` is the array of
+    //   documents directly, `pagination` is a SIBLING key of `data` (not nested).
     documents: {
       getStatistics: () => request('/documents/statistics', { skipAuth: true }),
       list: (params) => request('/documents', { params, skipAuth: true })
@@ -218,6 +216,11 @@
     // ---- Admin (adminController is currently a stub — data:null) ----
     admin: {
       getStats: () => request('/admin/stats')
+    },
+
+    // ---- Users (userController — real for getProfile; confirmed) ----
+    users: {
+      getProfile: () => request('/users/me')
     },
 
     session: { getToken, setSession, clearSession, getCurrentUser }
