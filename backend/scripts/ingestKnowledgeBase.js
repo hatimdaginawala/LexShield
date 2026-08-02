@@ -10,7 +10,7 @@ dotenv.config({ path: path.join(__dirname, '../.env') });
 const logger = require('../config/logger');
 const { connectDB } = require('../config/database');
 const embeddingService = require('../services/embeddingService');
-const vectorService = require('../services/vectorService');
+const retrievalService = require('../services/retrievalService'); // REPLACED vectorService
 const ingestionService = require('../services/ingestionService');
 
 /**
@@ -36,11 +36,11 @@ async function main() {
     }
     console.log(`   ✅ Ollama available (Model: ${health.embeddingModel})\n`);
 
-    // Step 3: Initialize FAISS
-    console.log('3. Initializing FAISS vector store...');
-    await vectorService.initialize();
-    const status = vectorService.getStatus();
-    console.log(`   ✅ FAISS ready (${status.totalVectors} existing vectors)\n`);
+    // Step 3: Initialize ChromaDB
+    console.log('3. Initializing ChromaDB...');
+    await retrievalService.initialize();
+    const status = retrievalService.getStatus();
+    console.log(`   ✅ ChromaDB ready (${await retrievalService.count()} existing vectors)\n`);
 
     // Step 4: Load knowledge base
     console.log('4. Loading knowledge base...');
@@ -80,7 +80,8 @@ async function main() {
     );
     console.log(`   ✅ Prepared ${preparedDocs.length} documents\n`);
 
-    // Step 7: Ingest    console.log('7. Running ingestion pipeline...');
+    // Step 7: Ingest
+    console.log('7. Running ingestion pipeline...');
     console.log('   This may take a few minutes...\n');
 
     const result = await ingestionService.ingestKnowledgeBase(preparedDocs);
@@ -99,7 +100,7 @@ async function main() {
     console.log(`   Total Documents:    ${finalStatus.documents.total}`);
     console.log(`   Indexed:            ${finalStatus.documents.indexed}`);
     console.log(`   Unindexed:          ${finalStatus.documents.unindexed}`);
-    console.log(`   FAISS Vectors:      ${finalStatus.vectors.totalVectors}`);
+    console.log(`   ChromaDB Vectors:   ${await retrievalService.count()}`);
     console.log(`   System Ready:       ${finalStatus.isReady ? '✅ Yes' : '❌ No'}`);
     console.log('========================================\n');
 

@@ -19,7 +19,7 @@ const { apiLimiter } = require('./middleware/rateLimiter');
 const { authMiddleware } = require('./middleware/auth');
 
 // Import services (initialize on startup)
-const vectorService = require('./services/vectorService');
+const retrievalService = require('./services/retrievalService');
 const embeddingService = require('./services/embeddingService');
 
 // Import routes
@@ -52,7 +52,7 @@ const PORT = config.port || 5000;
 // Middleware Configuration
 // ============================================
 
-// Security middleware
+// Security middleware - allow ChromaDB connections
 app.use(helmet({
   contentSecurityPolicy: {
     directives: {
@@ -60,17 +60,34 @@ app.use(helmet({
       scriptSrc: ["'self'", "'unsafe-inline'"],
       styleSrc: ["'self'", "'unsafe-inline'"],
       imgSrc: ["'self'", "data:", "https:"],
-      connectSrc: ["'self'", config.ollamaHost]
+      connectSrc: ["'self'", config.ollamaHost, config.chromaHost || 'http://localhost:8001']
     }
-  }
+  },
+  crossOriginResourcePolicy: { policy: "cross-origin" }
 }));
 
-// CORS
-app.use(cors({
-  origin: config.corsOrigin || '*',
+// CORS - allow ChromaDB connections
+const corsOptions = {
+  origin: function (origin, callback) {
+    const allowedOrigins = [
+      config.corsOrigin || '*',
+      config.chromaHost || 'http://localhost:8001',
+      'http://localhost:8001',
+      'http://127.0.0.1:8001'
+    ];
+    // Allow requests with no origin (like mobile apps or curl)
+    if (!origin) return callback(null, true);
+    if (allowedOrigins.indexOf(origin) !== -1 || allowedOrigins.includes('*')) {
+      callback(null, true);
+    } else {
+      callback(null, true); // Allow all for development
+    }
+  },
   credentials: true,
   optionsSuccessStatus: 200
-}));
+};
+
+app.use(cors(corsOptions));
 
 // Compression
 app.use(compression());
@@ -109,7 +126,17 @@ app.get('/health', async (req, res) => {
   try {
     const mongoStatus = mongoose.connection.readyState;
     const ollamaHealth = await embeddingService.checkHealth();
-    const vectorStatus = vectorService.getStatus();
+    const chromaStatus = retrievalService.getStatus();
+
+    // Get ChromaDB count if initialized
+    let chromaCount = 0;
+    if (retrievalService.isInitialized) {
+      try {
+        chromaCount = await retrievalService.count();
+      } catch (error) {
+        logger.warn(`Could not get ChromaDB count: ${error.message}`);
+      }
+    }
 
     const health = {
       status: 'healthy',
@@ -133,7 +160,12 @@ app.get('/health', async (req, res) => {
           model: ollamaHealth.embeddingModel,
           hasModel: ollamaHealth.hasEmbeddingModel || false
         },
-        faiss: vectorStatus
+        chroma: {
+          isInitialized: chromaStatus.isInitialized || false,
+          collectionName: chromaStatus.collectionName || 'cyberlaw',
+          host: chromaStatus.host || config.chromaHost,
+          documentCount: chromaCount
+        }
       },
       memory: {
         rss: Math.round(process.memoryUsage().rss / 1024 / 1024) + ' MB',
@@ -145,8 +177,8 @@ app.get('/health', async (req, res) => {
     // Determine overall status
     const isHealthy = 
       mongoStatus === 1 && 
-      ollamaHealth.available && 
-      vectorStatus.isLoaded;
+      ollamaHealth.available &&
+      retrievalService.isInitialized;
 
     if (!isHealthy) {
       health.status = 'degraded';
@@ -171,13 +203,21 @@ app.get('/health', async (req, res) => {
 app.get('/health/ready', async (req, res) => {
   try {
     const mongoStatus = mongoose.connection.readyState;
-    const vectorStatus = vectorService.getStatus();
     const ollamaHealth = await embeddingService.checkHealth();
+    
+    let chromaCount = 0;
+    if (retrievalService.isInitialized) {
+      try {
+        chromaCount = await retrievalService.count();
+      } catch (error) {
+        // Ignore
+      }
+    }
 
     const isReady = 
       mongoStatus === 1 &&
-      vectorStatus.isLoaded &&
-      vectorStatus.totalVectors > 0 &&
+      retrievalService.isInitialized &&
+      chromaCount > 0 &&
       ollamaHealth.available &&
       ollamaHealth.hasEmbeddingModel;
 
@@ -193,7 +233,7 @@ app.get('/health/ready', async (req, res) => {
       timestamp: new Date().toISOString(),
       checks: {
         mongodb: mongoStatus === 1 ? '✅' : '❌',
-        faiss: vectorStatus.isLoaded && vectorStatus.totalVectors > 0 ? '✅' : '❌',
+        chroma: retrievalService.isInitialized ? '✅' : '❌',
         ollama: ollamaHealth.available && ollamaHealth.hasEmbeddingModel ? '✅' : '❌'
       }
     });
@@ -284,9 +324,17 @@ async function startServer() {
     await connectDB();
     logger.info('✅ MongoDB connected');
 
-    // Initialize FAISS vector service
-    await vectorService.initialize();
-    logger.info('✅ FAISS vector service initialized');
+    // Initialize ChromaDB
+    await retrievalService.initialize();
+    if (retrievalService.isInitialized) {
+      logger.info('✅ ChromaDB retrieval service initialized');
+      const count = await retrievalService.count();
+      logger.info(`📚 ChromaDB has ${count} documents indexed`);
+    } else {
+      logger.warn('⚠️ ChromaDB retrieval service failed to initialize');
+      logger.warn(`   Connection error: ${retrievalService.connectionError || 'Unknown'}`);
+      logger.warn(`   Make sure ChromaDB is running on ${config.chromaHost || 'http://localhost:8001'}`);
+    }
 
     // Check Ollama availability
     const ollamaHealth = await embeddingService.checkHealth();

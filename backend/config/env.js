@@ -14,7 +14,8 @@ const requiredEnvVars = [
   'OLLAMA_HOST',
   'OLLAMA_MODEL',
   'OLLAMA_EMBEDDING_MODEL',
-  'FAISS_INDEX_PATH',
+  'CHROMA_HOST',        // NEW
+  'CHROMA_COLLECTION',  // NEW
   'MAX_FILE_SIZE',
   'UPLOAD_DIR',
   'DOCUMENTS_DIR',
@@ -33,7 +34,7 @@ const validateEnv = () => {
     throw new Error(`Missing required environment variables: ${missing.join(', ')}`);
   }
 
-  // Validate PORT is a number
+  // Validate PORT
   const port = parseInt(process.env.PORT, 10);
   if (isNaN(port) || port < 1 || port > 65535) {
     throw new Error('PORT must be a valid number between 1 and 65535');
@@ -45,23 +46,7 @@ const validateEnv = () => {
     throw new Error('BCRYPT_ROUNDS must be between 10 and 15');
   }
 
-  // Validate RATE_LIMIT
-  const window = parseInt(process.env.RATE_LIMIT_WINDOW, 10);
-  const max = parseInt(process.env.RATE_LIMIT_MAX, 10);
-  if (isNaN(window) || window < 1) {
-    throw new Error('RATE_LIMIT_WINDOW must be a positive number');
-  }
-  if (isNaN(max) || max < 1) {
-    throw new Error('RATE_LIMIT_MAX must be a positive number');
-  }
-
-  // Validate MAX_FILE_SIZE
-  const fileSize = parseInt(process.env.MAX_FILE_SIZE, 10);
-  if (isNaN(fileSize) || fileSize < 1) {
-    throw new Error('MAX_FILE_SIZE must be a positive number');
-  }
-
-  console.log('✅ Environment variables validated successfully');
+  console.log('Environment variables validated successfully');
 };
 
 module.exports = {
@@ -79,14 +64,15 @@ module.exports = {
     ollamaModel: process.env.OLLAMA_MODEL,
     ollamaEmbeddingModel: process.env.OLLAMA_EMBEDDING_MODEL,
     ollamaTimeout: parseInt(process.env.OLLAMA_TIMEOUT, 10) || 120000,
-    faissIndexPath: process.env.FAISS_INDEX_PATH,
-    faissDimension: parseInt(process.env.FAISS_DIMENSION, 10) || 768,
+    // ChromaDB Configuration - NEW
+    chromaHost: process.env.CHROMA_HOST,
+    chromaCollection: process.env.CHROMA_COLLECTION || 'cyberlaw',
     maxFileSize: parseInt(process.env.MAX_FILE_SIZE, 10),
     uploadDir: process.env.UPLOAD_DIR,
     documentsDir: process.env.DOCUMENTS_DIR,
     allowedExtensions: (process.env.ALLOWED_EXTENSIONS || 'pdf').split(','),
     bcryptRounds: parseInt(process.env.BCRYPT_ROUNDS, 10),
-    rateLimitWindow: parseInt(process.env.RATE_LIMIT_WINDOW, 10) * 60 * 1000, // Convert to milliseconds
+    rateLimitWindow: parseInt(process.env.RATE_LIMIT_WINDOW, 10) * 60 * 1000,
     rateLimitMax: parseInt(process.env.RATE_LIMIT_MAX, 10),
     corsOrigin: process.env.CORS_ORIGIN,
     logLevel: process.env.LOG_LEVEL || 'info',

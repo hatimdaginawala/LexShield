@@ -1,7 +1,7 @@
 // backend/services/ingestionService.js
 const documentService = require('./documentService');
 const embeddingService = require('./embeddingService');
-const vectorService = require('./vectorService');
+const retrievalService = require('./retrievalService'); // REPLACED vectorService
 const TextSplitter = require('../utils/textSplitter');
 const logger = require('../config/logger');
 
@@ -16,12 +16,7 @@ class IngestionService {
   }
 
   /**
-   * Ingest knowledge base JSON into vector store
-   */
-// backend/services/ingestionService.js - Fix the document update section
-
-  /**
-   * Ingest knowledge base JSON into vector store
+   * Ingest knowledge base JSON into ChromaDB
    */
   async ingestKnowledgeBase(documents) {
     logger.info(`Starting ingestion of ${documents.length} documents`);
@@ -68,37 +63,40 @@ class IngestionService {
       throw new Error('No valid embeddings generated');
     }
 
-    // Step 4: Add vectors to FAISS
-    logger.info('Step 4: Adding vectors to FAISS...');
-    const documentIds = validDocuments.map(doc => doc.documentId);
-    await vectorService.addVectors(validEmbeddings, documentIds);
+    // Step 4: Prepare ChromaDB data
+    logger.info('Step 4: Preparing ChromaDB data...');
+    const ids = validDocuments.map(doc => doc.documentId);
+    const documentsArray = validDocuments.map(doc => doc.content || doc.embeddingText || '');
+    const metadatas = validDocuments.map(doc => ({
+      documentId: doc.documentId,
+      documentName: doc.documentName || '',
+      documentType: doc.documentType || '',
+      actName: doc.actName || '',
+      chapter: doc.chapter || '',
+      chapterNumber: doc.chapterNumber || '',
+      part: doc.part || '',
+      section: doc.section || '',
+      subSection: doc.subSection || '',
+      title: doc.title || '',
+      keywords: doc.keywords || [],
+      sourcePage: doc.sourcePage || '',
+      effectiveDate: doc.effectiveDate ? doc.effectiveDate.toISOString() : null,
+      references: doc.references || [],
+      relatedSections: doc.relatedSections || []
+    }));
 
-    // Step 5: Update document records
-    logger.info('Step 5: Updating document records...');
-    
-    // Get the current count to determine starting index
-    let startIndex = 0;
-    try {
-      const status = await vectorService.getStatus();
-      startIndex = status.totalVectors - validEmbeddings.length;
-    } catch (error) {
-      // If we can't get status, use the count from the add operation
-      logger.warn('Could not get vector status, using fallback indexing');
-    }
-    
-    // If startIndex is negative or undefined, use 0
-    if (isNaN(startIndex) || startIndex < 0) {
-      startIndex = 0;
-    }
-    
-    // Update each document with its vector ID
+    // Step 5: Add vectors to ChromaDB
+    logger.info('Step 5: Adding vectors to ChromaDB...');
+    await retrievalService.addVectors(validEmbeddings, documentsArray, metadatas, ids);
+
+    // Step 6: Update document records
+    logger.info('Step 6: Updating document records...');
     let updateCount = 0;
     for (let i = 0; i < validDocuments.length; i++) {
       try {
-        const vectorId = startIndex + i;
         await documentService.updateVectorId(
           validDocuments[i].documentId,
-          vectorId
+          i // Store the index or a marker that it's in ChromaDB
         );
         updateCount++;
       } catch (error) {
@@ -130,12 +128,12 @@ class IngestionService {
    */
   async getStatus() {
     const stats = await documentService.getStatistics();
-    const vectorStatus = vectorService.getStatus();
+    const chromaStatus = retrievalService.getStatus();
     
     return {
       documents: stats,
-      vectors: vectorStatus,
-      isReady: stats.indexed > 0 && vectorStatus.isLoaded
+      chroma: chromaStatus,
+      isReady: stats.indexed > 0 && chromaStatus.isInitialized
     };
   }
 
@@ -169,8 +167,7 @@ class IngestionService {
   /**
    * Prepare a document from knowledge base entry
    */
- prepareDocument(entry) {
-    // Map document types to match enum
+  prepareDocument(entry) {
     const typeMap = {
       'Act': 'Act',
       'Rule': 'Rule', 
@@ -210,7 +207,6 @@ class IngestionService {
       processedAt: new Date()
     };
   }
-
 }
 
 module.exports = new IngestionService();

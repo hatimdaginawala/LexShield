@@ -1,7 +1,7 @@
 // backend/services/searchService.js
 const documentService = require('./documentService');
 const embeddingService = require('./embeddingService');
-const vectorService = require('./vectorService');
+const vectorService = require('./retrievalService');
 const searchUtils = require('../utils/searchUtils');
 const logger = require('../config/logger');
 

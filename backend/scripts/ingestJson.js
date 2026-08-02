@@ -8,7 +8,7 @@ dotenv.config({ path: path.join(__dirname, '../.env') });
 const logger = require('../config/logger');
 const { connectDB } = require('../config/database');
 const embeddingService = require('../services/embeddingService');
-const vectorService = require('../services/vectorService');
+const vectorService = require('../services/retrievalService');
 const ingestionService = require('../services/ingestionService');
 
 /**
