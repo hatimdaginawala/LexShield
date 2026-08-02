@@ -9,8 +9,8 @@
 [![JavaScript](https://img.shields.io/badge/JavaScript-ES2021-yellow.svg)](https://developer.mozilla.org/en-US/docs/Web/JavaScript)
 [![License](https://img.shields.io/badge/License-Proprietary-red.svg)](LICENSE)
 [![Platform](https://img.shields.io/badge/Platform-Linux%20%7C%20macOS%20%7C%20Windows-lightgrey.svg)](https://github.com/yourusername/lexshield-ai)
-[![Stars](https://img.shields.io/github/stars/yourusername/lexshield-ai?style=social)](https://github.com/yourusername/lexshield-ai)
-[![Last Updated](https://img.shields.io/github/last-commit/yourusername/lexshield-ai)](https://github.com/yourusername/lexshield-ai)
+[![Stars](https://img.shields.io/github/stars/hatimdaginawala/LexShield-AI?style=social)](https://github.com/hatimdaginawala/LexShield-AI)
+[![Last Updated](https://img.shields.io/github/last-commit/hatimdaginawala/LexShield-AI)](https://github.com/hatimdaginawala/LexShield-AI)
 [![Documentation](https://img.shields.io/badge/Documentation-Complete-success.svg)](README.md)
 
 ---
