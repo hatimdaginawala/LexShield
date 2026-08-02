@@ -1,6 +1,6 @@
-# CyberLaw AI Platform
+# LexShield AI
 
-A production-ready AI-powered legal assistant specializing in Indian Cyber Laws using Retrieval-Augmented Generation (RAG).
+A production-ready AI-powered legal assistant specializing in Indian Cyber Laws using Retrieval-Augmented Generation (RAG) with ChromaDB as the vector database.
 
 ## Table of Contents
 
@@ -23,7 +23,7 @@ A production-ready AI-powered legal assistant specializing in Indian Cyber Laws 
 
 ## Overview
 
-CyberLaw AI is an AI-powered legal assistant that specializes in Indian Cyber Laws. The system uses Retrieval-Augmented Generation (RAG) to ensure that all answers are based on official legal documents and not on the AI's internal knowledge. This approach eliminates hallucinations and provides accurate, verifiable legal information.
+LexShield AI is an AI-powered legal assistant that specializes in Indian Cyber Laws. The system uses Retrieval-Augmented Generation (RAG) to ensure that all answers are based on official legal documents and not on the AI's internal knowledge. This approach eliminates hallucinations and provides accurate, verifiable legal information.
 
 The platform resembles a simplified legal research assistant, allowing users to ask natural language questions and receive structured answers with citations to relevant legal documents.
 
@@ -127,7 +127,7 @@ Generate policies including:
 ### Admin Dashboard
 - Upload legal documents
 - Delete legal documents
-- Rebuild FAISS index
+- Rebuild vector index
 - View indexed documents
 - View system statistics
 - Manage users
@@ -138,7 +138,7 @@ Generate policies including:
 - Upload JSON document files
 - Automatic validation
 - Automatic embedding generation
-- Automatic FAISS indexing
+- Automatic ChromaDB indexing
 - Duplicate detection and handling
 - Batch processing support
 
@@ -164,11 +164,14 @@ Generate policies including:
 - MongoDB (v6+)
 - Mongoose ODM
 
+### Vector Database
+- ChromaDB (v1.5+)
+- HTTP API (Flask server)
+
 ### AI & Machine Learning
 - Ollama (LLM runtime)
 - Llama 3.2 (Language Model)
 - nomic-embed-text (Embedding Model)
-- FAISS (Vector Database)
 
 ### PDF Processing
 - pdf-parse
@@ -206,7 +209,7 @@ Client (Browser)
 │  ┌─────────────┐  ┌──────────────┐  ┌─────────────────────┐ │
 │  │  Services   │  │    Models    │  │      Utils          │ │
 │  │ - Embedding │  │ - User       │  │ - Constants         │ │
-│  │ - Vector    │  │ - Document   │  │ - API Response      │ │
+│  │ - Retrieval │  │ - Document   │  │ - API Response      │ │
 │  │ - Ingestion │  │ - Chat       │  │ - Search Utils      │ │
 │  │ - Ollama    │  │ - Compliance │  │ - Text Splitter     │ │
 │  │ - Document  │  │ - Policy     │  │                     │ │
@@ -215,10 +218,10 @@ Client (Browser)
             │              │              │
             ▼              ▼              ▼
 ┌───────────────────┐ ┌──────────────┐ ┌────────────────────┐
-│     MongoDB       │ │    FAISS     │ │     Ollama         │
+│     MongoDB       │ │   ChromaDB   │ │     Ollama         │
 │   - Users         │ │  - Vectors   │ │   - Llama 3.2      │
-│   - Documents     │ │  - Index     │ │   - nomic-embed    │
-│   - Chats         │ │  - Metadata  │ │                    │
+│   - Documents     │ │  - Metadata  │ │   - nomic-embed    │
+│   - Chats         │ │  - Index     │ │                    │
 │   - Compliance    │ │              │ │                    │
 │   - Policies      │ │              │ │                    │
 │   - Bookmarks     │ │              │ │                    │
@@ -248,7 +251,7 @@ Client (Browser)
 | npm | v9.x or higher | Package manager |
 | MongoDB | v6.x or higher | Primary database |
 | Ollama | Latest | LLM runtime |
-| Python | v3.8+ | FAISS service |
+| Python | v3.8+ | ChromaDB server |
 | Git | Latest | Version control |
 
 ### Required Ollama Models
@@ -274,28 +277,28 @@ cd backend
 npm install
 ```
 
-### Step 3: Install Python Dependencies (for FAISS Service)
+### Step 3: Install Python Dependencies (for ChromaDB)
 
 ```bash
-pip install faiss-cpu numpy flask flask-cors
+pip install chromadb flask flask-cors
 ```
 
 ### Step 4: Create Required Directories
 
 ```bash
 # Windows
-mkdir documents uploads vectors logs
+mkdir documents uploads logs chroma_data
 mkdir documents\acts documents\rules documents\case-laws documents\advisories
 
 # Linux/macOS
-mkdir -p documents uploads vectors logs
+mkdir -p documents uploads logs chroma_data
 mkdir -p documents/acts documents/rules documents/case-laws documents/advisories
 ```
 
 ### Step 5: Install Additional npm Packages
 
 ```bash
-npm install express mongoose dotenv cors helmet express-rate-limit jsonwebtoken bcrypt multer pdf-parse axios winston compression express-validator uuid faiss-node morgan
+npm install express mongoose dotenv cors helmet express-rate-limit jsonwebtoken bcrypt multer pdf-parse axios winston compression express-validator uuid morgan
 npm install -D nodemon eslint prettier jest supertest
 ```
 
@@ -327,10 +330,9 @@ OLLAMA_MODEL=llama3.2
 OLLAMA_EMBEDDING_MODEL=nomic-embed-text
 OLLAMA_TIMEOUT=120000
 
-# FAISS Python Service
-FAISS_SERVICE_URL=http://127.0.0.1:5001
-FAISS_INDEX_PATH=./vectors/faiss.index
-FAISS_DIMENSION=768
+# ChromaDB Configuration
+CHROMA_HOST=http://127.0.0.1:8001
+CHROMA_COLLECTION=cyberlaw
 
 # File Uploads
 MAX_FILE_SIZE=10485760
@@ -362,7 +364,8 @@ SYSTEM_VERSION=1.0.0
 | MONGODB_URI | MongoDB connection string | mongodb://localhost:27017/cyberlaw-ai |
 | JWT_SECRET | JWT signing secret | Required |
 | OLLAMA_HOST | Ollama service URL | http://127.0.0.1:11434 |
-| FAISS_SERVICE_URL | FAISS Python service URL | http://127.0.0.1:5001 |
+| CHROMA_HOST | ChromaDB service URL | http://127.0.0.1:8001 |
+| CHROMA_COLLECTION | ChromaDB collection name | cyberlaw |
 | MAX_FILE_SIZE | Max upload file size (bytes) | 10485760 |
 | RATE_LIMIT_MAX | Max requests per window | 100 |
 
@@ -421,18 +424,23 @@ This creates:
 
 The application requires three services running simultaneously:
 
-#### Terminal 1: FAISS Python Service
+#### Terminal 1: ChromaDB Server
 
 ```bash
 cd backend
-python faiss_service.py
+python start_chroma.py
 ```
 
 Expected output:
 ```
-INFO:__main__:Created new FAISS index
-INFO:__main__:Starting FAISS service on port 5001
- * Running on http://127.0.0.1:5001
+==================================================
+  ChromaDB Server Starting...
+==================================================
+  Data: ./chroma_data
+  URL: http://localhost:8001
+  Collection: cyberlaw
+==================================================
+ * Running on http://127.0.0.1:8001
 ```
 
 #### Terminal 2: Ollama
@@ -455,17 +463,17 @@ npm run dev
 
 Expected output:
 ```
-✅ Environment variables validated successfully
-✅ MongoDB connected
-✅ FAISS vector service initialized
-✅ Ollama available (Model: nomic-embed-text)
+Environment variables validated successfully
+MongoDB connected
+ChromaDB HTTP service initialized at http://127.0.0.1:8001
+Ollama available (Model: nomic-embed-text)
 ================================================================
-🚀 CyberLaw AI v1.0.0
-📍 Server running on port 5000
-🌍 Environment: development
-📚 API Version: v1
-🏥 Health: http://localhost:5000/health
-📖 API Docs: http://localhost:5000/api/v1
+CyberLaw AI v1.0.0
+Server running on port 5000
+Environment: development
+API Version: v1
+Health: http://localhost:5000/health
+API Docs: http://localhost:5000/api/v1
 ================================================================
 ```
 
@@ -477,12 +485,12 @@ Expected output:
 @echo off
 echo Starting CyberLaw AI Services...
 
-start "FAISS Service" cmd /k "python faiss_service.py"
+start "ChromaDB" cmd /k "python start_chroma.py"
 timeout /t 3 /nobreak >nul
 start "Node Server" cmd /k "npm run dev"
 
 echo Services started!
-echo FAISS: http://127.0.0.1:5001
+echo ChromaDB: http://127.0.0.1:8001
 echo Node: http://127.0.0.1:5000
 pause
 ```
@@ -493,7 +501,7 @@ pause
 #!/bin/bash
 echo "Starting CyberLaw AI Services..."
 
-python faiss_service.py &
+python start_chroma.py &
 sleep 3
 npm run dev &
 echo "Services started!"
@@ -614,7 +622,7 @@ curl http://localhost:5000/health/live
 | GET | /api/v1/admin/documents | All documents |
 | POST | /api/v1/admin/documents/upload | Upload document |
 | DELETE | /api/v1/admin/documents/:id | Delete document |
-| POST | /api/v1/admin/rebuild-index | Rebuild FAISS index |
+| POST | /api/v1/admin/rebuild-index | Rebuild ChromaDB index |
 | GET | /api/v1/admin/users | Get users |
 | PUT | /api/v1/admin/users/:id/role | Update user role |
 | PUT | /api/v1/admin/users/:id/status | Update user status |
@@ -643,7 +651,7 @@ Handles document ingestion:
 - Semantic text chunking
 - Document validation
 - MongoDB storage
-- FAISS vector indexing
+- ChromaDB vector indexing
 
 ### Module 3: Chat History & Conversation Management
 
@@ -762,7 +770,7 @@ curl -X POST http://localhost:5000/api/v1/documents/upload \
    - Configure backups
    - Set up replica sets
 
-4. FAISS Service
+4. ChromaDB Service
    - Deploy as separate service
    - Enable persistence
    - Set up monitoring
@@ -795,12 +803,12 @@ services:
     volumes:
       - ollama_data:/root/.ollama
 
-  faiss:
-    build: ./faiss
+  chromadb:
+    build: ./chroma
     ports:
-      - "5001:5001"
+      - "8001:8001"
     volumes:
-      - ./vectors:/app/vectors
+      - ./chroma_data:/app/chroma_data
 
   backend:
     build: ./backend
@@ -810,11 +818,11 @@ services:
       - NODE_ENV=production
       - MONGODB_URI=mongodb://mongodb:27017/cyberlaw-ai
       - OLLAMA_HOST=http://ollama:11434
-      - FAISS_SERVICE_URL=http://faiss:5001
+      - CHROMA_HOST=http://chromadb:8001
     depends_on:
       - mongodb
       - ollama
-      - faiss
+      - chromadb
 
 volumes:
   mongodb_data:
@@ -830,8 +838,8 @@ npm install -g pm2
 # Start with PM2
 pm2 start server.js --name cyberlaw-ai
 
-# Start FAISS service
-pm2 start faiss_service.py --name faiss-service --interpreter python
+# Start ChromaDB service
+pm2 start start_chroma.py --name chroma-service --interpreter python
 
 # Save PM2 configuration
 pm2 save
@@ -877,37 +885,35 @@ mongodump --uri="mongodb://localhost:27017/cyberlaw-ai" --out=/backups/mongodb/$
 mongorestore --uri="mongodb://localhost:27017/cyberlaw-ai" /backups/mongodb/20240101/
 ```
 
-#### FAISS Index Backup
+#### ChromaDB Backup
 
 ```bash
-# Backup FAISS index
-cp ./vectors/faiss.index /backups/faiss/$(date +%Y%m%d).index
-cp ./vectors/faiss_ids.json /backups/faiss/$(date +%Y%m%d)_ids.json
+# Backup ChromaDB data
+tar -czf /backups/chroma/$(date +%Y%m%d).tar.gz ./chroma_data/
 
-# Restore FAISS index
-cp /backups/faiss/20240101.index ./vectors/faiss.index
-cp /backups/faiss/20240101_ids.json ./vectors/faiss_ids.json
+# Restore
+tar -xzf /backups/chroma/20240101.tar.gz
 ```
 
 ## Troubleshooting
 
 ### Common Issues
 
-#### Issue 1: FAISS Service Not Starting
+#### Issue 1: ChromaDB Connection Failed
 
-**Error**: `FAISS service unavailable: connect ECONNREFUSED`
+**Error**: `Failed to connect to ChromaDB`
 
 **Solution**:
 ```bash
-# Check if FAISS service is running
-curl http://127.0.0.1:5001/health
+# Check if ChromaDB is running
+curl http://127.0.0.1:8001/api/v1/heartbeat
 
-# Start FAISS service
-python faiss_service.py
+# Start ChromaDB
+cd backend
+python start_chroma.py
 
-# Check if port is in use
-netstat -ano | findstr :5001
-taskkill /PID <PID> /F
+# Check port
+netstat -ano | findstr :8001
 ```
 
 #### Issue 2: Ollama Connection Failed
@@ -1060,7 +1066,7 @@ This project is proprietary software. All rights reserved.
 
 For support, email: hfdaginawala@gmail.com
 
+---
 
-
-**Documentation Version**: 1.0.0
+**Documentation Version**: 2.0.0
 **Last Updated**: August 2026
