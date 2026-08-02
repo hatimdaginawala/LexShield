@@ -1,0 +1,56 @@
+/* ==========================================================================
+   responsive.css — desktop-first breakpoints
+   ========================================================================== */
+
+@media (max-width: 1200px) {
+  .grid-cols-4 { grid-template-columns: repeat(2, 1fr); }
+  .grid-cols-3 { grid-template-columns: repeat(2, 1fr); }
+}
+
+@media (max-width: 900px) {
+  .app-main {
+    padding: var(--space-5);
+  }
+
+  .grid-cols-2,
+  .grid-cols-3,
+  .grid-cols-4 {
+    grid-template-columns: 1fr;
+  }
+
+  .page-header {
+    flex-direction: column;
+  }
+
+  .page-header__actions {
+    width: 100%;
+  }
+
+  .auth-shell {
+    grid-template-columns: 1fr;
+  }
+
+  .auth-shell__panel {
+    display: none;
+  }
+}
+
+@media (max-width: 560px) {
+  .app-main {
+    padding: var(--space-4);
+  }
+
+  .toast-stack {
+    right: var(--space-4);
+    left: var(--space-4);
+    width: auto;
+  }
+
+  .modal {
+    max-width: 100%;
+  }
+
+  .status-shell__code {
+    font-size: 2.5rem;
+  }
+}

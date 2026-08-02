@@ -1,0 +1,187 @@
+/* ==========================================================================
+   sidebar.css
+   ========================================================================== */
+
+.sidebar {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  background: var(--color-sidebar-bg);
+  border-right: 1px solid var(--color-sidebar-border);
+  overflow-x: hidden;
+}
+
+.sidebar__brand {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  height: var(--topnav-height);
+  padding: 0 var(--space-5);
+  flex-shrink: 0;
+  border-bottom: 1px solid var(--color-sidebar-border);
+}
+
+.sidebar__brand-mark {
+  width: 30px;
+  height: 30px;
+  flex-shrink: 0;
+  border-radius: var(--radius-sm);
+  background: var(--color-accent);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  font-size: 14px;
+}
+
+.sidebar__brand-text {
+  color: #fff;
+  font-weight: var(--fw-semibold);
+  font-size: var(--fs-md);
+  white-space: nowrap;
+  line-height: 1.2;
+}
+
+.sidebar__brand-text small {
+  display: block;
+  font-size: 10px;
+  font-weight: var(--fw-medium);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-sidebar-text);
+  opacity: 0.7;
+}
+
+.sidebar__nav {
+  flex: 1;
+  overflow-y: auto;
+  padding: var(--space-4) var(--space-3);
+}
+
+.sidebar__group {
+  margin-bottom: var(--space-5);
+}
+
+.sidebar__group-label {
+  font-size: 10px;
+  font-weight: var(--fw-semibold);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-sidebar-text);
+  opacity: 0.55;
+  padding: 0 var(--space-3);
+  margin-bottom: var(--space-2);
+  white-space: nowrap;
+}
+
+.sidebar__link {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  color: var(--color-sidebar-text);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-medium);
+  white-space: nowrap;
+  margin-bottom: var(--space-1);
+  transition: background var(--duration-fast) var(--ease-standard), color var(--duration-fast) var(--ease-standard);
+  position: relative;
+}
+
+.sidebar__link i {
+  width: 18px;
+  text-align: center;
+  font-size: 14px;
+  flex-shrink: 0;
+}
+
+.sidebar__link:hover {
+  background: rgba(255, 255, 255, 0.06);
+  color: #fff;
+}
+
+.sidebar__link.is-active {
+  background: var(--color-sidebar-bg-active);
+  color: #fff;
+}
+
+.sidebar__link .badge {
+  margin-left: auto;
+}
+
+.sidebar__footer {
+  padding: var(--space-3);
+  border-top: 1px solid var(--color-sidebar-border);
+  flex-shrink: 0;
+}
+
+.sidebar__collapse-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  padding: var(--space-2);
+  border-radius: var(--radius-md);
+  color: var(--color-sidebar-text);
+  font-size: var(--fs-xs);
+}
+
+.sidebar__collapse-btn:hover {
+  background: rgba(255, 255, 255, 0.06);
+  color: #fff;
+}
+
+/* ---- Collapsed state ---- */
+.app-shell.is-sidebar-collapsed .sidebar__brand-text,
+.app-shell.is-sidebar-collapsed .sidebar__group-label,
+.app-shell.is-sidebar-collapsed .sidebar__link span,
+.app-shell.is-sidebar-collapsed .sidebar__collapse-btn span {
+  display: none;
+}
+
+.app-shell.is-sidebar-collapsed .sidebar__link,
+.app-shell.is-sidebar-collapsed .sidebar__collapse-btn {
+  justify-content: center;
+}
+
+.app-shell.is-sidebar-collapsed .sidebar__brand {
+  justify-content: center;
+  padding: 0;
+}
+
+/* ---- Mobile drawer ---- */
+.sidebar__mobile-overlay {
+  display: none;
+}
+
+@media (max-width: 900px) {
+  .app-shell {
+    grid-template-columns: 1fr;
+    grid-template-areas:
+      "topnav"
+      "main";
+  }
+
+  .app-sidebar {
+    position: fixed;
+    inset: 0 auto 0 0;
+    width: var(--sidebar-width);
+    transform: translateX(-100%);
+    transition: transform var(--duration-base) var(--ease-standard);
+    z-index: calc(var(--z-sidebar) + 10);
+  }
+
+  .app-shell.is-mobile-nav-open .app-sidebar {
+    transform: translateX(0);
+  }
+
+  .app-shell.is-mobile-nav-open .sidebar__mobile-overlay {
+    display: block;
+    position: fixed;
+    inset: 0;
+    background: rgba(17, 24, 39, 0.5);
+    z-index: var(--z-sidebar);
+  }
+}

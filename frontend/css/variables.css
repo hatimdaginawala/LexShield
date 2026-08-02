@@ -1,0 +1,142 @@
+/* ==========================================================================
+   variables.css
+   Design tokens for the Cyber Law AI Assistant.
+   Every other stylesheet consumes these — never hardcode a color, spacing
+   value, radius, or font anywhere else in the codebase.
+   ========================================================================== */
+
+:root {
+  /* ---- Brand / semantic color ---- */
+  --color-primary: #1F2937;
+  --color-primary-hover: #111827;
+  --color-accent: #0F766E;
+  --color-accent-hover: #0B5E58;
+  --color-accent-soft: #E6F2F1;
+
+  --color-bg: #F8FAFC;
+  --color-surface: #FFFFFF;
+  --color-border: #E5E7EB;
+  --color-border-strong: #D1D5DB;
+
+  --color-success: #15803D;
+  --color-success-soft: #E8F5EC;
+  --color-warning: #D97706;
+  --color-warning-soft: #FDF3E7;
+  --color-danger: #B91C1C;
+  --color-danger-soft: #FBEAEA;
+  --color-info: #0F766E;
+  --color-info-soft: #E6F2F1;
+
+  --color-text-primary: #111827;
+  --color-text-secondary: #6B7280;
+  --color-text-tertiary: #9CA3AF;
+  --color-text-on-primary: #F9FAFB;
+  --color-text-on-accent: #FFFFFF;
+
+  --color-sidebar-bg: #1F2937;
+  --color-sidebar-bg-active: #0F766E;
+  --color-sidebar-text: #D1D5DB;
+  --color-sidebar-text-active: #FFFFFF;
+  --color-sidebar-border: rgba(255, 255, 255, 0.08);
+
+  /* Priority / status chips reused across Compliance + Policy + Documents */
+  --color-priority-high: #B91C1C;
+  --color-priority-medium: #D97706;
+  --color-priority-low: #6B7280;
+
+  --color-status-draft: #6B7280;
+  --color-status-progress: #D97706;
+  --color-status-complete: #15803D;
+  --color-status-archived: #9CA3AF;
+
+  /* ---- Typography ---- */
+  --font-ui: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-mono: 'IBM Plex Mono', 'SFMono-Regular', Consolas, monospace;
+
+  --fs-xs: 0.75rem;    /* 12px */
+  --fs-sm: 0.8125rem;  /* 13px */
+  --fs-base: 0.9375rem;/* 15px */
+  --fs-md: 1rem;       /* 16px */
+  --fs-lg: 1.125rem;   /* 18px */
+  --fs-xl: 1.375rem;   /* 22px */
+  --fs-2xl: 1.75rem;   /* 28px */
+
+  --fw-regular: 400;
+  --fw-medium: 500;
+  --fw-semibold: 600;
+  --fw-bold: 700;
+
+  --lh-tight: 1.25;
+  --lh-normal: 1.5;
+  --lh-relaxed: 1.7;
+
+  /* ---- Spacing scale (4px base) ---- */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-10: 2.5rem;
+  --space-12: 3rem;
+  --space-16: 4rem;
+
+  /* ---- Radius ---- */
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 10px;
+  --radius-full: 999px;
+
+  /* ---- Shadow (used sparingly — flat product, not glowy) ---- */
+  --shadow-xs: 0 1px 2px rgba(17, 24, 39, 0.04);
+  --shadow-sm: 0 1px 3px rgba(17, 24, 39, 0.08), 0 1px 2px rgba(17, 24, 39, 0.04);
+  --shadow-md: 0 4px 10px rgba(17, 24, 39, 0.08), 0 2px 4px rgba(17, 24, 39, 0.04);
+  --shadow-lg: 0 10px 24px rgba(17, 24, 39, 0.12), 0 4px 8px rgba(17, 24, 39, 0.06);
+
+  /* ---- Layout ---- */
+  --sidebar-width: 264px;
+  --sidebar-width-collapsed: 72px;
+  --topnav-height: 60px;
+  --content-max-width: 1280px;
+
+  /* ---- Motion ---- */
+  --ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
+  --duration-fast: 120ms;
+  --duration-base: 200ms;
+  --duration-slow: 320ms;
+
+  /* ---- Z-index scale ---- */
+  --z-sidebar: 100;
+  --z-topnav: 200;
+  --z-dropdown: 300;
+  --z-modal-backdrop: 400;
+  --z-modal: 410;
+  --z-toast: 500;
+  --z-tooltip: 600;
+}
+
+/* ---- Dark mode token overrides (see dark-mode.css for component-level rules) ---- */
+[data-theme="dark"] {
+  --color-bg: #111827;
+  --color-surface: #1F2937;
+  --color-border: #2D3748;
+  --color-border-strong: #384151;
+
+  --color-text-primary: #F9FAFB;
+  --color-text-secondary: #9CA3AF;
+  --color-text-tertiary: #6B7280;
+
+  --color-sidebar-bg: #0F172A;
+  --color-sidebar-border: rgba(255, 255, 255, 0.06);
+
+  --color-accent-soft: rgba(15, 118, 110, 0.16);
+  --color-success-soft: rgba(21, 128, 61, 0.16);
+  --color-warning-soft: rgba(217, 119, 6, 0.16);
+  --color-danger-soft: rgba(185, 28, 28, 0.16);
+  --color-info-soft: rgba(15, 118, 110, 0.16);
+
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.3);
+  --shadow-md: 0 4px 10px rgba(0, 0, 0, 0.35);
+  --shadow-lg: 0 10px 24px rgba(0, 0, 0, 0.4);
+}
