@@ -11,7 +11,12 @@
     "format": "prettier --write .",
     "ingest": "node scripts/ingestKnowledgeBase.js",
     "ingest-json": "node scripts/ingestJson.js",
-    "seed": "node scripts/seed.js"
+    "seed": "node scripts/seed.js",
+   "validate": "node scripts/validateKnowledgeBase.js",
+    "enrich": "node scripts/buildKnowledgeBase.js",
+    "build-knowledgebase": "node scripts/buildKnowledgeBase.js --full",
+    "clean": "node scripts/cleanKnowledgeBase.js",
+    "merge": "node scripts/mergeKnowledgeBase.js"
   },
   "dependencies": {
     "@chroma-core/default-embed": "^0.1.5",

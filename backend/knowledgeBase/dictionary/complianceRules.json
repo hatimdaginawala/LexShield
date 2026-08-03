@@ -1,0 +1,73 @@
+{
+  "data_protection": {
+    "controls": [
+      "Data Classification",
+      "Consent Management",
+      "Access Control",
+      "Encryption",
+      "Audit Logging",
+      "Breach Notification",
+      "Data Retention",
+      "Data Erasure"
+    ],
+    "sections": ["4", "5", "6", "7", "8", "43A"],
+    "acts": ["Digital Personal Data Protection Act, 2023"],
+    "regulations": ["DPDP Rules"]
+  },
+  "cybersecurity": {
+    "controls": [
+      "Firewall",
+      "IDS/IPS",
+      "Antivirus",
+      "Patch Management",
+      "Vulnerability Assessment",
+      "Access Control",
+      "SIEM",
+      "Incident Response",
+      "Business Continuity",
+      "Disaster Recovery"
+    ],
+    "sections": ["4.1", "4.2", "4.3", "4.4", "4.5", "6", "10", "11", "12", "13", "14"],
+    "acts": ["CERT-In Guidelines", "Information Technology Act, 2000"],
+    "regulations": ["CERT-In Directions 2022"]
+  },
+  "incident_response": {
+    "controls": [
+      "Incident Response Plan",
+      "Incident Classification",
+      "Reporting",
+      "Containment",
+      "Eradication",
+      "Recovery",
+      "Lessons Learned",
+      "Mandatory Reporting"
+    ],
+    "sections": ["14.1", "14.2", "14.3", "14.4", "14.5", "14.6"],
+    "acts": ["CERT-In Guidelines", "Information Technology Act, 2000"],
+    "regulations": ["CERT-In Directions 2022"]
+  },
+  "intermediary_liability": {
+    "controls": [
+      "Due Diligence",
+      "Grievance Redressal",
+      "Content Moderation",
+      "Takedown Procedures",
+      "Safe Harbour Compliance"
+    ],
+    "sections": ["79", "3", "3A", "4"],
+    "acts": ["Information Technology Act, 2000"],
+    "regulations": ["IT Intermediary Guidelines Rules 2021"]
+  },
+  "digital_signature": {
+    "controls": [
+      "Digital Signature Certificate",
+      "Certifying Authority",
+      "Private Key Protection",
+      "Public Key Infrastructure",
+      "Authentication"
+    ],
+    "sections": ["3", "3A", "35", "36", "37", "38", "39"],
+    "acts": ["Information Technology Act, 2000"],
+    "regulations": ["IT Certifying Authorities Rules 2000"]
+  }
+}

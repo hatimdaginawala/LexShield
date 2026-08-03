@@ -1,0 +1,94 @@
+{
+  "controls": {
+    "access_control": {
+      "name": "Access Control",
+      "description": "Implement role-based access control (RBAC) and least privilege principle",
+      "examples": ["RBAC", "MFA", "SSO", "IAM"],
+      "sections": ["5.1", "5.3"]
+    },
+    "encryption": {
+      "name": "Encryption",
+      "description": "Encrypt data at rest and in transit using strong encryption algorithms",
+      "examples": ["AES-256", "TLS 1.3", "End-to-end encryption"],
+      "sections": ["7.1", "10.1.3"]
+    },
+    "firewall": {
+      "name": "Firewall",
+      "description": "Deploy firewalls to protect network perimeters and internal networks",
+      "examples": ["NextGen Firewall", "WAF", "Network Firewall"],
+      "sections": ["4.1", "4.5.2"]
+    },
+    "intrusion_detection": {
+      "name": "Intrusion Detection/Prevention",
+      "description": "Implement IDS/IPS for monitoring network and system activities",
+      "examples": ["IDS", "IPS", "NDR", "XDR"],
+      "sections": ["4.1.4", "4.5.1"]
+    },
+    "password_policy": {
+      "name": "Password Policy",
+      "description": "Enforce strong password policies with complexity and expiration",
+      "examples": ["Minimum 8 characters", "MFA", "Password rotation"],
+      "sections": ["10.1.10", "5.3"]
+    },
+    "audit_logging": {
+      "name": "Audit Logging",
+      "description": "Maintain comprehensive audit logs for all security-related events",
+      "examples": ["SIEM", "Log retention 180 days", "Real-time monitoring"],
+      "sections": ["4.5.5", "10", "14.9"]
+    },
+    "backup": {
+      "name": "Backup and Recovery",
+      "description": "Implement regular backup procedures and disaster recovery plans",
+      "examples": ["Daily backups", "Off-site storage", "DR drill"],
+      "sections": ["7.4", "7.10", "9"]
+    },
+    "data_classification": {
+      "name": "Data Classification",
+      "description": "Classify data based on sensitivity and implement appropriate controls",
+      "examples": ["Confidential", "Restricted", "Internal Use", "Public"],
+      "sections": ["3", "7.1"]
+    },
+    "mfa": {
+      "name": "Multi-Factor Authentication",
+      "description": "Require multiple authentication factors for sensitive systems",
+      "examples": ["TOTP", "Biometric", "Hardware token"],
+      "sections": ["5.3", "4.5.8"]
+    },
+    "patch_management": {
+      "name": "Patch Management",
+      "description": "Regularly update systems with security patches",
+      "examples": ["Automated patching", "Vulnerability scanning", "CVE monitoring"],
+      "sections": ["13.5", "10.1.15"]
+    },
+    "siem": {
+      "name": "SIEM",
+      "description": "Security Information and Event Management for centralized monitoring",
+      "examples": ["Real-time monitoring", "Correlation", "Alerting"],
+      "sections": ["4.5.5", "14.9"]
+    },
+    "zero_trust": {
+      "name": "Zero Trust Architecture",
+      "description": "Implement zero trust principles for network security",
+      "examples": ["Micro-segmentation", "Continuous verification", "Least privilege"],
+      "sections": ["14.6"]
+    },
+    "incident_response": {
+      "name": "Incident Response",
+      "description": "Establish incident response procedures and teams",
+      "examples": ["IR Plan", "Communication", "Root cause analysis"],
+      "sections": ["14", "22"]
+    },
+    "vendor_risk": {
+      "name": "Vendor Risk Management",
+      "description": "Assess and manage risks from third-party vendors",
+      "examples": ["Security assessment", "Contract terms", "Monitoring"],
+      "sections": ["8", "13.4.3"]
+    },
+    "awareness_training": {
+      "name": "Security Awareness Training",
+      "description": "Educate employees on cybersecurity risks and best practices",
+      "examples": ["Phishing simulation", "Annual training", "Security champions"],
+      "sections": ["11", "3.7"]
+    }
+  }
+}

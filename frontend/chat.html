@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>AI Chat · Cyber Law AI Assistant</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.css">
+
+<link rel="stylesheet" href="css/variables.css">
+<link rel="stylesheet" href="css/reset.css">
+<link rel="stylesheet" href="css/layout.css">
+<link rel="stylesheet" href="css/sidebar.css">
+<link rel="stylesheet" href="css/navbar.css">
+<link rel="stylesheet" href="css/buttons.css">
+<link rel="stylesheet" href="css/forms.css">
+<link rel="stylesheet" href="css/chat.css">
+<link rel="stylesheet" href="css/modals.css">
+<link rel="stylesheet" href="css/utilities.css">
+<link rel="stylesheet" href="css/responsive.css">
+<link rel="stylesheet" href="css/dark-mode.css">
+
+<script>window.APP_CONFIG = { apiBaseUrl: 'http://localhost:5000/api/v1' };</script>
+<script src="js/theme.js"></script>
+</head>
+<body>
+
+<div class="app-shell">
+  <div id="sidebar-root" class="app-sidebar"></div>
+  <div id="topnav-root" class="app-topnav"></div>
+
+  <main class="app-main">
+    <div class="page-container">
+      <div class="page-header mb-4">
+        <div>
+          <div class="page-header__eyebrow">Workspace</div>
+          <h1 class="page-header__title">AI Chat</h1>
+        </div>
+      </div>
+
+      <div class="chat-layout">
+        <aside class="chat-list-panel">
+          <div class="chat-list-panel__header">
+            <button type="button" id="new-chat-btn" class="btn btn--primary btn--block">
+              <i class="fa-solid fa-plus"></i> New conversation
+            </button>
+            <div class="chat-list-panel__search">
+              <i class="fa-solid fa-magnifying-glass"></i>
+              <input type="search" id="chat-search-input" placeholder="Search conversations…" autocomplete="off">
+            </div>
+          </div>
+          <div class="chat-list" id="chat-list"></div>
+        </aside>
+
+        <section class="chat-thread">
+          <div class="chat-thread__header">
+            <div class="chat-thread__title">
+              <button type="button" id="toggle-list-btn" class="icon-btn" aria-label="Toggle conversation list">
+                <i class="fa-solid fa-bars"></i>
+              </button>
+              <span id="chat-title-text">New conversation</span>
+            </div>
+            <div class="flex items-center gap-2 hidden" id="chat-header-actions">
+              <button type="button" id="chat-export-btn" class="btn btn--outline btn--sm">
+                <i class="fa-solid fa-download"></i> Export
+              </button>
+              <button type="button" id="chat-delete-btn" class="btn btn--danger-outline btn--sm">
+                <i class="fa-solid fa-trash"></i>
+              </button>
+            </div>
+          </div>
+
+          <div class="chat-thread__messages" id="chat-messages"></div>
+
+          <div class="chat-composer">
+            <form id="composer-form">
+              <div class="chat-composer__box">
+                <textarea id="composer-textarea" class="chat-composer__textarea" rows="1"
+                  placeholder="Ask about Indian cyber law — e.g. 'What are the penalties under Section 66 of the IT Act?'"></textarea>
+                <button type="submit" id="composer-send-btn" class="btn btn--primary chat-composer__send">
+                  <span class="btn__spinner"></span>
+                  <i class="fa-solid fa-paper-plane"></i>
+                </button>
+              </div>
+            </form>
+            <div class="chat-composer__hint">Press Enter to send, Shift+Enter for a new line. Answers are educational, not legal advice.</div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script src="js/utils.js"></script>
+<script src="js/validators.js"></script>
+<script src="js/api.js"></script>
+<script src="js/notifications.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<script src="js/auth.js"></script>
+<script src="js/sidebar.js"></script>
+<script src="js/navbar.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/dompurify@3.1.5/dist/purify.min.js"></script>
+<script src="js/chat.js"></script>
+</body>
+</html>

@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Documents · Cyber Law AI Assistant</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.css">
+<link rel="stylesheet" href="css/variables.css">
+<link rel="stylesheet" href="css/reset.css">
+<link rel="stylesheet" href="css/layout.css">
+<link rel="stylesheet" href="css/sidebar.css">
+<link rel="stylesheet" href="css/navbar.css">
+<link rel="stylesheet" href="css/buttons.css">
+<link rel="stylesheet" href="css/forms.css">
+<link rel="stylesheet" href="css/cards.css">
+<link rel="stylesheet" href="css/tables.css">
+<link rel="stylesheet" href="css/modals.css">
+<link rel="stylesheet" href="css/utilities.css">
+<link rel="stylesheet" href="css/responsive.css">
+<link rel="stylesheet" href="css/dark-mode.css">
+<script>window.APP_CONFIG = { apiBaseUrl: 'http://localhost:5000/api/v1' };</script>
+<script src="js/theme.js"></script>
+</head>
+<body>
+<div class="app-shell">
+  <div id="sidebar-root" class="app-sidebar"></div>
+  <div id="topnav-root" class="app-topnav"></div>
+
+  <main class="app-main">
+    <div class="page-container">
+      <div class="page-header">
+        <div>
+          <div class="page-header__eyebrow">Legal Tools · Admin</div>
+          <h1 class="page-header__title">Documents</h1>
+          <p class="page-header__subtitle">Manage the legal knowledge base that powers AI Chat and Search.</p>
+        </div>
+        <div class="page-header__actions">
+          <button type="button" id="rebuild-index-btn" class="btn btn--outline"><i class="fa-solid fa-rotate"></i> Rebuild Vector Index</button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-3 mb-6" id="doc-stat-cards"></div>
+
+      <div class="card mb-6">
+        <h3 class="mb-2">Ingest Knowledge Base File</h3>
+        <p class="text-sm text-secondary mb-4">
+          Points to a JSON knowledge-base file already present on the server's disk and indexes it.
+          This is not a file upload — enter the server-side path (e.g. <code>./data/it-act-2000.json</code>).
+        </p>
+        <form id="ingest-form" class="flex gap-3" style="align-items:flex-end;">
+          <div class="form-group" style="flex:1; margin-bottom:0;">
+            <label class="form-label" for="ingest-filepath">Server file path</label>
+            <input type="text" id="ingest-filepath" class="form-control" placeholder="./data/dpdp-act-2023.json" required>
+          </div>
+          <button type="submit" id="ingest-submit-btn" class="btn btn--primary">
+            <span class="btn__spinner"></span>
+            <i class="fa-solid fa-upload"></i> Ingest
+          </button>
+        </form>
+      </div>
+
+      <div class="data-table-card">
+        <div class="data-table-toolbar">
+          <div class="data-table-toolbar__search">
+            <i class="fa-solid fa-magnifying-glass"></i>
+            <input type="search" id="doc-search-input" placeholder="Search documents…" autocomplete="off">
+          </div>
+          <div class="data-table-toolbar__filters">
+            <div class="select-wrap">
+              <select id="filter-type" class="form-control" style="height:36px;">
+                <option value="">All types</option>
+              </select>
+            </div>
+            <div class="select-wrap">
+              <select id="filter-act" class="form-control" style="height:36px;">
+                <option value="">All Acts</option>
+              </select>
+            </div>
+          </div>
+        </div>
+        <div class="data-table-scroll">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Document</th>
+                <th>Act</th>
+                <th>Type</th>
+                <th>Status</th>
+                <th>Added</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="doc-table-body"></tbody>
+          </table>
+        </div>
+        <div class="data-table-pagination" id="doc-pagination"></div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script src="js/utils.js"></script>
+<script src="js/validators.js"></script>
+<script src="js/api.js"></script>
+<script src="js/notifications.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<script src="js/auth.js"></script>
+<script src="js/sidebar.js"></script>
+<script src="js/navbar.js"></script>
+<script src="js/documents.js"></script>
+</body>
+</html>

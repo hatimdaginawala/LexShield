@@ -1,0 +1,219 @@
+{
+  "identity theft": [
+    "identity fraud",
+    "identity spoofing",
+    "ID theft",
+    "identity hijacking",
+    "identity cloning"
+  ],
+  "password": [
+    "passcode",
+    "PIN",
+    "security key",
+    "login credential",
+    "access code"
+  ],
+  "hacking": [
+    "unauthorized access",
+    "system intrusion",
+    "cyber intrusion",
+    "security breach",
+    "system compromise",
+    "network penetration",
+    "cracking"
+  ],
+  "phishing": [
+    "spoofing",
+    "email fraud",
+    "social engineering",
+    "vishing",
+    "smishing",
+    "clone phishing",
+    "spear phishing",
+    "whaling"
+  ],
+  "malware": [
+    "virus",
+    "worm",
+    "trojan",
+    "ransomware",
+    "spyware",
+    "adware",
+    "rootkit",
+    "keylogger",
+    "botnet"
+  ],
+  "data breach": [
+    "data leak",
+    "information breach",
+    "data exposure",
+    "data spill",
+    "data compromise",
+    "information disclosure"
+  ],
+  "cybersecurity": [
+    "information security",
+    "IT security",
+    "digital security",
+    "network security",
+    "data protection"
+  ],
+  "encryption": [
+    "cryptography",
+    "data encoding",
+    "cipher",
+    "decryption",
+    "public key",
+    "private key",
+    "asymmetric encryption",
+    "symmetric encryption"
+  ],
+  "authentication": [
+    "identity verification",
+    "login",
+    "sign-in",
+    "access control",
+    "authorization",
+    "MFA",
+    "2FA",
+    "biometric verification"
+  ],
+  "consent": [
+    "permission",
+    "authorization",
+    "approval",
+    "agreement",
+    "opt-in",
+    "explicit consent",
+    "informed consent"
+  ],
+  "privacy": [
+    "data privacy",
+    "information privacy",
+    "personal data",
+    "sensitive data",
+    "confidentiality",
+    "data protection",
+    "privacy rights",
+    "right to privacy"
+  ],
+  "surveillance": [
+    "monitoring",
+    "wiretapping",
+    "interception",
+    "eavesdropping",
+    "data collection",
+    "tracking",
+    "CCTV"
+  ],
+  "data protection": [
+    "data security",
+    "information protection",
+    "data safeguarding",
+    "personal data protection",
+    "privacy protection"
+  ],
+  "cyber law": [
+    "IT law",
+    "digital law",
+    "internet law",
+    "technology law",
+    "cyber legislation"
+  ],
+  "e-commerce": [
+    "online commerce",
+    "electronic commerce",
+    "digital commerce",
+    "online retail",
+    "e-business",
+    "internet commerce"
+  ],
+  "digital signature": [
+    "electronic signature",
+    "e-signature",
+    "digital certificate",
+    "DSC",
+    "digital fingerprint"
+  ],
+  "data fiduciary": [
+    "data controller",
+    "data processor",
+    "data handler",
+    "information fiduciary"
+  ],
+  "data principal": [
+    "data subject",
+    "individual",
+    "data owner",
+    "data source"
+  ],
+  "grievance": [
+    "complaint",
+    "grievance redressal",
+    "complaint redressal",
+    "appeal"
+  ],
+  "cyber stalking": [
+    "online stalking",
+    "cyber harassment",
+    "electronic stalking",
+    "internet stalking",
+    "digital stalking"
+  ],
+  "cyberbullying": [
+    "online bullying",
+    "cyber harassment",
+    "internet bullying",
+    "digital bullying",
+    "online abuse"
+  ],
+  "defamation": [
+    "slander",
+    "libel",
+    "character assassination",
+    "reputation damage",
+    "false accusation"
+  ],
+  "extortion": [
+    "blackmail",
+    "coercion",
+    "threats",
+    "intimidation",
+    "cyber extortion"
+  ],
+  "fraud": [
+    "deception",
+    "scam",
+    "cheating",
+    "financial fraud",
+    "online fraud",
+    "cyber fraud"
+  ],
+  "identity": [
+    "personal identity",
+    "digital identity",
+    "electronic identity",
+    "credentials"
+  ],
+  "unauthorized access": [
+    "illegal access",
+    "unlawful access",
+    "improper access",
+    "breach of access",
+    "access violation"
+  ],
+  "data theft": [
+    "information theft",
+    "data pilferage",
+    "data exfiltration",
+    "data extraction",
+    "data harvesting"
+  ],
+  "cyber attack": [
+    "online attack",
+    "digital attack",
+    "internet attack",
+    "network attack",
+    "cyber assault"
+  ]
+}

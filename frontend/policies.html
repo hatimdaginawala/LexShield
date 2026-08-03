@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Policy Generator · Cyber Law AI Assistant</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.css">
+<link rel="stylesheet" href="css/variables.css">
+<link rel="stylesheet" href="css/reset.css">
+<link rel="stylesheet" href="css/layout.css">
+<link rel="stylesheet" href="css/sidebar.css">
+<link rel="stylesheet" href="css/navbar.css">
+<link rel="stylesheet" href="css/buttons.css">
+<link rel="stylesheet" href="css/forms.css">
+<link rel="stylesheet" href="css/modals.css">
+<link rel="stylesheet" href="css/utilities.css">
+<link rel="stylesheet" href="css/responsive.css">
+<link rel="stylesheet" href="css/dark-mode.css">
+<script>window.APP_CONFIG = { apiBaseUrl: 'http://localhost:5000/api/v1' };</script>
+<script src="js/theme.js"></script>
+</head>
+<body>
+<div class="app-shell">
+  <div id="sidebar-root" class="app-sidebar"></div>
+  <div id="topnav-root" class="app-topnav"></div>
+
+  <main class="app-main">
+    <div class="page-container">
+
+      <div id="policy-list-view">
+        <div class="page-header">
+          <div>
+            <div class="page-header__eyebrow">Legal Tools</div>
+            <h1 class="page-header__title">Policy Generator</h1>
+            <p class="page-header__subtitle">Generate organizational cybersecurity policies from templates, grounded in Indian cyber law.</p>
+          </div>
+          <div class="page-header__actions">
+            <button type="button" id="new-policy-btn" class="btn btn--primary"><i class="fa-solid fa-plus"></i> New Policy</button>
+          </div>
+        </div>
+        <div class="grid grid-cols-3" id="policy-grid"></div>
+      </div>
+
+      <div id="policy-detail-view" class="hidden">
+        <div class="page-header">
+          <div>
+            <button type="button" id="back-to-list-btn" class="btn btn--ghost btn--sm mb-2"><i class="fa-solid fa-arrow-left"></i> All policies</button>
+            <h1 class="page-header__title" id="policy-detail-title">Policy</h1>
+            <p class="page-header__subtitle" id="policy-detail-org"></p>
+          </div>
+          <div class="page-header__actions">
+            <div class="select-wrap">
+              <select id="policy-status-select" class="form-control" style="height:36px;">
+                <option value="draft">Draft</option>
+                <option value="review">Review</option>
+                <option value="approved">Approved</option>
+                <option value="published">Published</option>
+                <option value="archived">Archived</option>
+              </select>
+            </div>
+            <button type="button" id="policy-export-md-btn" class="btn btn--outline"><i class="fa-solid fa-download"></i> Markdown</button>
+            <button type="button" id="policy-export-json-btn" class="btn btn--outline"><i class="fa-solid fa-download"></i> JSON</button>
+            <button type="button" id="policy-delete-btn" class="btn btn--danger-outline btn--icon"><i class="fa-solid fa-trash"></i></button>
+          </div>
+        </div>
+        <div id="policy-detail-body"></div>
+      </div>
+
+    </div>
+  </main>
+</div>
+
+<div class="modal-backdrop" id="generate-modal-backdrop">
+  <div class="modal">
+    <div class="modal__header">
+      <div>
+        <div class="modal__title">Generate a policy</div>
+        <div class="modal__subtitle">Choose a template and organization name.</div>
+      </div>
+      <button type="button" class="modal__close" id="generate-modal-close"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <form id="generate-form">
+      <div class="modal__body">
+        <div class="form-group">
+          <label class="form-label" for="generate-template-select">Policy type</label>
+          <div class="select-wrap">
+            <select id="generate-template-select" class="form-control" required></select>
+          </div>
+        </div>
+        <div class="form-group" style="margin-bottom:0;">
+          <label class="form-label" for="generate-org-name">Organization name</label>
+          <input type="text" id="generate-org-name" class="form-control" placeholder="Acme Technologies Pvt. Ltd." required>
+        </div>
+      </div>
+      <div class="modal__footer">
+        <button type="button" class="btn btn--ghost" onclick="document.getElementById('generate-modal-backdrop').classList.remove('is-open')">Cancel</button>
+        <button type="submit" id="generate-submit-btn" class="btn btn--primary">
+          <span class="btn__spinner"></span> Generate
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script src="js/utils.js"></script>
+<script src="js/validators.js"></script>
+<script src="js/api.js"></script>
+<script src="js/notifications.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<script src="js/auth.js"></script>
+<script src="js/sidebar.js"></script>
+<script src="js/navbar.js"></script>
+<script src="js/policies.js"></script>
+</body>
+</html>

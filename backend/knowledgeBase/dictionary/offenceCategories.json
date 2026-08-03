@@ -1,0 +1,72 @@
+{
+  "cyber_terrorism": {
+    "keywords": ["cyber terrorism", "terror", "national security", "sovereignty", "critical infrastructure"],
+    "sections": ["66F"],
+    "severity": "critical",
+    "priority": "highest",
+    "punishment": "Life imprisonment"
+  },
+  "hacking": {
+    "keywords": ["hacking", "unauthorized access", "system intrusion", "data theft"],
+    "sections": ["66", "43"],
+    "severity": "high",
+    "priority": "high",
+    "punishment": "3 years imprisonment + fine"
+  },
+  "identity_theft": {
+    "keywords": ["identity theft", "impersonation", "fake profile", "identity fraud"],
+    "sections": ["66C", "66D"],
+    "severity": "high",
+    "priority": "high",
+    "punishment": "3 years imprisonment + fine"
+  },
+  "privacy_violation": {
+    "keywords": ["privacy", "private images", "voyeurism", "unauthorized photography"],
+    "sections": ["66E"],
+    "severity": "medium",
+    "priority": "medium",
+    "punishment": "3 years imprisonment + 2 lakh fine"
+  },
+  "obscene_content": {
+    "keywords": ["obscene", "pornographic", "sexually explicit", "indecent"],
+    "sections": ["67", "67A"],
+    "severity": "medium",
+    "priority": "medium",
+    "punishment": "5-7 years imprisonment + fine"
+  },
+  "financial_fraud": {
+    "keywords": ["fraud", "cheating", "financial", "scam", "phishing"],
+    "sections": ["66D", "66C"],
+    "severity": "high",
+    "priority": "high",
+    "punishment": "3 years imprisonment + fine"
+  },
+  "data_breach": {
+    "keywords": ["data breach", "data leak", "exposure", "compromise"],
+    "sections": ["43A", "43"],
+    "severity": "high",
+    "priority": "high",
+    "punishment": "Compensation up to 5 crores"
+  },
+  "cyberstalking": {
+    "keywords": ["stalking", "harassment", "online harassment", "cyber stalking"],
+    "sections": ["66C", "66E", "354D IPC"],
+    "severity": "medium",
+    "priority": "medium",
+    "punishment": "3 years imprisonment + fine"
+  },
+  "defamation": {
+    "keywords": ["defamation", "libel", "slander", "reputation"],
+    "sections": ["499 IPC", "500 IPC"],
+    "severity": "low",
+    "priority": "low",
+    "punishment": "2 years imprisonment + fine"
+  },
+  "copyright_infringement": {
+    "keywords": ["copyright", "piracy", "infringement", "digital content"],
+    "sections": ["65"],
+    "severity": "low",
+    "priority": "low",
+    "punishment": "3 years imprisonment + 2 lakh fine"
+  }
+}

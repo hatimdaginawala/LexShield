@@ -44,7 +44,7 @@ async function main() {
 
     // Step 4: Load knowledge base
     console.log('4. Loading knowledge base...');
-    const knowledgeBasePath = path.join(__dirname, '../cyberLawKnowledgeBase.json');
+    const knowledgeBasePath = path.join(__dirname, '../knowledgeBase/raw/cyberLawKnowledgeBase.json');
     
     if (!fs.existsSync(knowledgeBasePath)) {
       console.error(`   ❌ Knowledge base not found at: ${knowledgeBasePath}`);

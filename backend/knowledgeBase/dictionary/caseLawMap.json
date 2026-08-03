@@ -1,0 +1,58 @@
+{
+  "Anuradha Bhasin v. Union of India 2020": {
+    "topics": ["internet shutdown", "fundamental rights", "Article 19", "proportionality"],
+    "sections": ["19", "21"],
+    "acts": ["Constitution of India"],
+    "impact": "Right to internet access as fundamental right",
+    "keywords": ["internet shutdown", "Anuradha Bhasin", "fundamental rights"]
+  },
+  "Shreya Singhal v. Union of India 2015": {
+    "topics": ["Section 66A", "freedom of speech", "constitutional validity"],
+    "sections": ["66A"],
+    "acts": ["Information Technology Act, 2000", "Constitution of India"],
+    "impact": "Struck down Section 66A as unconstitutional",
+    "keywords": ["Shreya Singhal", "Section 66A", "freedom of speech"]
+  },
+  "KS Puttaswamy v. Union of India 2017": {
+    "topics": ["right to privacy", "fundamental rights", "Article 21"],
+    "sections": ["21"],
+    "acts": ["Constitution of India"],
+    "impact": "Right to privacy declared fundamental right",
+    "keywords": ["Puttaswamy", "privacy", "Article 21"]
+  },
+  "State of Tamil Nadu v. Suhas Katti 2004": {
+    "topics": ["obscene content", "Section 67", "first conviction"],
+    "sections": ["67"],
+    "acts": ["Information Technology Act, 2000"],
+    "impact": "First conviction under IT Act for obscene content",
+    "keywords": ["Suhas Katti", "obscene content", "first conviction"]
+  },
+  "Avnish Bajaj v. State 2008": {
+    "topics": ["intermediary liability", "corporate liability", "mens rea"],
+    "sections": ["67", "79"],
+    "acts": ["Information Technology Act, 2000"],
+    "impact": "Corporate officers need proof of knowledge for liability",
+    "keywords": ["Avnish Bajaj", "Bazee.com", "intermediary liability"]
+  },
+  "Sony India v. Harmeet Singh 2002": {
+    "topics": ["hacking", "unauthorized access", "Sony Sambandh"],
+    "sections": ["43", "66"],
+    "acts": ["Information Technology Act, 2000"],
+    "impact": "First major cybercrime case in India",
+    "keywords": ["Sony India", "Harmeet Singh", "hacking"]
+  },
+  "Trimex International v. Vedanta Aluminium 2010": {
+    "topics": ["digital signature", "electronic contracts", "enforceability"],
+    "sections": ["10A", "3"],
+    "acts": ["Information Technology Act, 2000"],
+    "impact": "Digital signatures legally enforceable for contracts",
+    "keywords": ["Trimex", "digital signature", "electronic contract"]
+  },
+  "X Corp v. Union of India 2023": {
+    "topics": ["content blocking", "Section 69A", "freedom of expression"],
+    "sections": ["69A"],
+    "acts": ["Information Technology Act, 2000"],
+    "impact": "Content blocking under Section 69A",
+    "keywords": ["X Corp", "Twitter", "Section 69A"]
+  }
+}

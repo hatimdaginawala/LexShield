@@ -146,8 +146,36 @@
     URL.revokeObjectURL(url);
   }
 
+  /** Renders prev/next + numbered pagination controls into `container`, calling onChange(page) on click */
+  function renderPagination(container, { page, totalPages, total, onChange }) {
+    container.innerHTML = '';
+    if (!totalPages || totalPages <= 1) {
+      container.appendChild(el('span', {}, [total !== undefined ? `${total} result${total === 1 ? '' : 's'}` : '']));
+      return;
+    }
+
+    const info = el('span', {}, [`Page ${page} of ${totalPages}${total !== undefined ? ` · ${total} results` : ''}`]);
+    const controls = el('div', { class: 'data-table-pagination__controls' });
+
+    const makeBtn = (label, targetPage, disabled, active) => {
+      const btn = el('button', { type: 'button', class: `data-table-pagination__btn${active ? ' is-active' : ''}` }, [label]);
+      if (disabled) btn.disabled = true;
+      else btn.addEventListener('click', () => onChange(targetPage));
+      return btn;
+    };
+
+    controls.appendChild(makeBtn('‹', page - 1, page <= 1));
+    const start = Math.max(1, page - 2);
+    const end = Math.min(totalPages, start + 4);
+    for (let p = start; p <= end; p++) controls.appendChild(makeBtn(String(p), p, false, p === page));
+    controls.appendChild(makeBtn('›', page + 1, page >= totalPages));
+
+    container.appendChild(info);
+    container.appendChild(controls);
+  }
+
   window.Utils = {
     qs, qsa, el, debounce, escapeHtml, formatDate, initials,
-    formatBytes, getParam, storage, copyToClipboard, downloadBlob
+    formatBytes, getParam, storage, copyToClipboard, downloadBlob, renderPagination
   };
 })(window);

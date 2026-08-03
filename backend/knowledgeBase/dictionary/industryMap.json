@@ -1,0 +1,52 @@
+{
+  "banking": {
+    "keywords": ["bank", "financial", "RBI", "payment", "transaction", "UPI", "ATM"],
+    "sections": ["43A", "66", "66C", "66D", "66F", "70"],
+    "compliance": ["data protection", "cybersecurity", "audit"]
+  },
+  "healthcare": {
+    "keywords": ["hospital", "patient", "medical", "health", "telemedicine", "pharmaceutical"],
+    "sections": ["43A", "66C", "66E", "67", "72"],
+    "compliance": ["patient data", "telemedicine", "privacy"]
+  },
+  "education": {
+    "keywords": ["school", "college", "university", "student", "online learning", "education"],
+    "sections": ["66E", "67", "66C"],
+    "compliance": ["student data", "child safety", "content moderation"]
+  },
+  "government": {
+    "keywords": ["government", "public sector", "ministry", "department", "state", "central"],
+    "sections": ["66F", "70", "69", "69A", "71"],
+    "compliance": ["national security", "data localization", "cybersecurity"]
+  },
+  "e-commerce": {
+    "keywords": ["online retail", "marketplace", "seller", "consumer", "transaction", "payment"],
+    "sections": ["43", "43A", "66", "66C", "66D"],
+    "compliance": ["consumer protection", "data protection", "payment security"]
+  },
+  "telecom": {
+    "keywords": ["telephone", "mobile", "network", "calling", "messaging", "ISP"],
+    "sections": ["43", "66", "66C", "69", "69A"],
+    "compliance": ["interception", "privacy", "data retention"]
+  },
+  "critical infrastructure": {
+    "keywords": ["power", "grid", "water", "transport", "energy", "nuclear"],
+    "sections": ["66F", "70", "69"],
+    "compliance": ["national security", "cybersecurity", "protection"]
+  },
+  "social media": {
+    "keywords": ["social media", "platform", "user-generated", "content", "moderation"],
+    "sections": ["67", "66C", "66D", "66E", "79"],
+    "compliance": ["content moderation", "grievance redressal", "intermediary liability"]
+  },
+  "cloud providers": {
+    "keywords": ["cloud", "SaaS", "IaaS", "PaaS", "data center", "hosting"],
+    "sections": ["43A", "66", "66C", "72"],
+    "compliance": ["data protection", "cross-border data", "security"]
+  },
+  "insurance": {
+    "keywords": ["insurance", "policy", "claim", "underwriting", "premium"],
+    "sections": ["43A", "66C", "66D"],
+    "compliance": ["data protection", "consumer protection", "fraud prevention"]
+  }
+}
