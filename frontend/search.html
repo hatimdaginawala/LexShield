@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Search · LexShield AI</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.css">
+
+<link rel="stylesheet" href="css/variables.css">
+<link rel="stylesheet" href="css/reset.css">
+<link rel="stylesheet" href="css/layout.css">
+<link rel="stylesheet" href="css/sidebar.css">
+<link rel="stylesheet" href="css/navbar.css">
+<link rel="stylesheet" href="css/buttons.css">
+<link rel="stylesheet" href="css/forms.css">
+<link rel="stylesheet" href="css/cards.css">
+<link rel="stylesheet" href="css/tables.css">
+<link rel="stylesheet" href="css/modals.css">
+<link rel="stylesheet" href="css/utilities.css">
+<link rel="stylesheet" href="css/responsive.css">
+<link rel="stylesheet" href="css/dark-mode.css">
+
+<script>window.APP_CONFIG = { apiBaseUrl: 'http://localhost:5000/api/v1' };</script>
+<script src="js/theme.js"></script>
+</head>
+<body>
+
+<div class="app-shell">
+  <div id="sidebar-root" class="app-sidebar"></div>
+  <div id="topnav-root" class="app-topnav"></div>
+
+  <main class="app-main">
+    <div class="page-container">
+      <div class="page-header">
+        <div>
+          <div class="page-header__eyebrow">Legal Research</div>
+          <h1 class="page-header__title">Search Knowledge Base</h1>
+          <p class="page-header__subtitle">Semantic and keyword search across Acts, Rules, and legal documents.</p>
+        </div>
+      </div>
+
+      <!-- Search Bar -->
+      <div class="card mb-6">
+        <form id="search-form">
+          <div class="flex gap-3" style="align-items:flex-end;">
+            <div class="form-group" style="flex:1; margin-bottom:0;">
+              <label class="form-label" for="search-query">Search query</label>
+              <input type="text" id="search-query" class="form-control" placeholder="e.g. 'penalty for data breach under DPDP Act'" required>
+            </div>
+            <button type="submit" id="search-submit-btn" class="btn btn--primary">
+              <span class="btn__spinner"></span>
+              <i class="fa-solid fa-magnifying-glass"></i> Search
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Advanced Filters -->
+      <div class="card mb-6" id="advanced-filters">
+        <h3 class="mb-3">Advanced Filters</h3>
+        <div class="grid grid-cols-4">
+          <div class="form-group">
+            <label class="form-label" for="filter-act-name">Act</label>
+            <div class="select-wrap">
+              <select id="filter-act-name" class="form-control">
+                <option value="">All Acts</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="filter-section">Section</label>
+            <input type="text" id="filter-section" class="form-control" placeholder="e.g. 66">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="filter-type">Document Type</label>
+            <div class="select-wrap">
+              <select id="filter-type" class="form-control">
+                <option value="">All Types</option>
+                <option value="Act">Act</option>
+                <option value="Rule">Rule</option>
+                <option value="Guideline">Guideline</option>
+                <option value="Notification">Notification</option>
+                <option value="Judgment">Judgment</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="filter-industry">Industry</label>
+            <div class="select-wrap">
+              <select id="filter-industry" class="form-control">
+                <option value="">All Industries</option>
+                <option value="Banking">Banking</option>
+                <option value="Healthcare">Healthcare</option>
+                <option value="IT">IT</option>
+                <option value="E-commerce">E-commerce</option>
+                <option value="Telecom">Telecom</option>
+                <option value="Government">Government</option>
+              </select>
+            </div>
+          </div>
+        </div>
+        <div class="flex gap-3 mt-3">
+          <button type="button" id="apply-filters-btn" class="btn btn--outline"><i class="fa-solid fa-sliders"></i> Apply Filters</button>
+          <button type="button" id="clear-filters-btn" class="btn btn--ghost"><i class="fa-solid fa-rotate-left"></i> Clear</button>
+        </div>
+      </div>
+
+      <!-- Results -->
+      <div id="search-results">
+        <div class="flex justify-between items-center mb-4">
+          <span id="results-count" class="text-sm text-secondary">0 results</span>
+          <div class="flex gap-2">
+            <span class="text-xs text-secondary">Sort by:</span>
+            <div class="select-wrap" style="width:140px;">
+              <select id="sort-by" class="form-control" style="height:30px; font-size:12px;">
+                <option value="relevance">Relevance</option>
+                <option value="act">Act</option>
+                <option value="section">Section</option>
+              </select>
+            </div>
+          </div>
+        </div>
+        <div id="results-list"></div>
+        <div id="results-pagination" class="data-table-pagination"></div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- Result Detail Modal -->
+<div class="modal-backdrop" id="result-modal-backdrop">
+  <div class="modal modal--lg">
+    <div class="modal__header">
+      <div>
+        <div class="modal__title" id="result-modal-title">Document</div>
+        <div class="modal__subtitle" id="result-modal-subtitle"></div>
+      </div>
+      <button type="button" class="modal__close" id="result-modal-close"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div class="modal__body" id="result-modal-body"></div>
+    <div class="modal__footer">
+      <button type="button" class="btn btn--ghost" id="result-modal-close-btn">Close</button>
+      <a href="#" id="result-modal-chat-btn" class="btn btn--primary"><i class="fa-solid fa-comment"></i> Ask in Chat</a>
+    </div>
+  </div>
+</div>
+
+<script src="js/utils.js"></script>
+<script src="js/validators.js"></script>
+<script src="js/api.js"></script>
+<script src="js/notifications.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<script src="js/auth.js"></script>
+<script src="js/sidebar.js"></script>
+<script src="js/navbar.js"></script>
+<script src="js/search.js"></script>
+</body>
+</html>

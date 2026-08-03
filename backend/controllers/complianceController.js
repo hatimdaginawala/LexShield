@@ -11,7 +11,20 @@ class ComplianceController {
    */
   async getTypes(req, res, next) {
     try {
-      const types = complianceService.getOrganizationTypes();
+      // Return the organization types with user-friendly labels
+      const types = [
+        { value: 'financial', label: 'Financial Institution' },
+        { value: 'healthcare', label: 'Healthcare Provider' },
+        { value: 'it', label: 'IT / Software Company' },
+        { value: 'ecommerce', label: 'E-commerce Platform' },
+        { value: 'telecom', label: 'Telecom Operator' },
+        { value: 'government', label: 'Government Agency' },
+        { value: 'educational', label: 'Educational Institution' },
+        { value: 'manufacturing', label: 'Manufacturing' },
+        { value: 'retail', label: 'Retail' },
+        { value: 'startup', label: 'Startup' },
+        { value: 'general', label: 'General Business' }
+      ];
       return ApiResponse.success(res, types, 'Organization types retrieved');
     } catch (error) {
       logger.error(`Get types error: ${error.message}`);
@@ -36,13 +49,15 @@ class ComplianceController {
       }
 
       if (!industry) {
-        return ApiResponse.badRequest(res, 'Industry is required');
+        // If industry is not provided, use organizationType as fallback
+        // Just log a warning but don't fail
+        logger.warn(`Industry not provided for checklist generation, using fallback: ${organizationType}`);
       }
 
       const checklist = await complianceService.generateChecklist(req.userId, {
         organizationType,
         organizationName,
-        industry,
+        industry: industry || organizationType,
         employeeCount: parseInt(employeeCount) || 0,
         customItems
       });
@@ -70,7 +85,11 @@ class ComplianceController {
         searchQuery: search
       });
 
-      return ApiResponse.success(res, result, 'Checklists retrieved successfully');
+      // Return in the format frontend expects
+      return ApiResponse.success(res, {
+        checklists: result.checklists,
+        pagination: result.pagination
+      }, 'Checklists retrieved successfully');
     } catch (error) {
       logger.error(`Get checklists error: ${error.message}`);
       next(error);

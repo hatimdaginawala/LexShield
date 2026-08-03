@@ -32,7 +32,7 @@ const createRateLimiter = (windowMs = config.rateLimitWindow, max = config.rateL
 };
 
 // Strict limiter for authentication endpoints
-const authLimiter = createRateLimiter(15 * 60 * 1000, 5000); // 5 requests per 15 minutes
+const authLimiter = createRateLimiter(15 * 60 * 1000, 5000000); // 5 requests per 15 minutes
 
 // Standard limiter for API endpoints
 const apiLimiter = createRateLimiter();

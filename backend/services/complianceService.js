@@ -1,7 +1,6 @@
 // backend/services/complianceService.js
 const ComplianceChecklist = require('../models/complianceModel');
 const complianceTemplates = require('../templates/complianceTemplates');
-const documentService = require('./documentService');
 const logger = require('../config/logger');
 
 class ComplianceService {
@@ -25,7 +24,16 @@ class ComplianceService {
       }
 
       // Build checklist items from template
-      const items = [...template.items];
+      const items = template.items.map(item => ({
+        itemId: `${organizationType.toUpperCase()}-${Date.now()}-${Math.random().toString(36).substr(2, 4)}`,
+        category: item.category || 'general',
+        description: item.description,
+        legalReference: item.legalReference || {},
+        priority: item.priority || 'medium',
+        status: 'pending',
+        evidenceRequired: item.evidenceRequired || false,
+        ...item
+      }));
 
       // Add custom items
       if (customItems && customItems.length > 0) {
@@ -56,12 +64,12 @@ class ComplianceService {
       // Create checklist
       const checklist = new ComplianceChecklist({
         userId,
-        title: template.title,
+        title: template.title || `${organizationType} Compliance Checklist`,
         organizationType,
         organizationName,
-        industry,
+        industry: industry || organizationType,
         employeeCount: employeeCount || 0,
-        complianceAreas: template.areas || [],
+        complianceAreas: template.areas || ['data-protection', 'cyber-security'],
         items,
         metadata,
         status: 'active'
@@ -109,7 +117,7 @@ class ComplianceService {
           .sort({ updatedAt: -1 })
           .skip(skip)
           .limit(limit)
-          .select('title organizationType organizationName status metadata createdAt updatedAt'),
+          .select('title organizationType organizationName status metadata items createdAt updatedAt'),
         ComplianceChecklist.countDocuments(query)
       ]);
 
@@ -162,11 +170,11 @@ class ComplianceService {
       item.status = status;
       if (notes) item.notes = notes;
       
-      if (status === 'completed') {
+      if (status === 'completed' || status === 'verified') {
         item.completedAt = new Date();
       }
 
-      // Update metadata
+      // Update metadata using the virtual summary
       const summary = checklist.summary;
       checklist.metadata = {
         totalItems: summary.total,
@@ -174,7 +182,7 @@ class ComplianceService {
         inProgressItems: summary.inProgress,
         pendingItems: summary.pending,
         notApplicableItems: summary.notApplicable,
-        completionPercentage: checklist.completionPercentage
+        completionPercentage: checklist.completionPercentage || 0
       };
 
       await checklist.save();
@@ -197,8 +205,13 @@ class ComplianceService {
 
       const newItem = {
         itemId: `CUSTOM-${Date.now()}-${Math.random().toString(36).substr(2, 4)}`,
-        ...itemData,
-        status: 'pending'
+        category: itemData.category || 'general',
+        description: itemData.description,
+        legalReference: itemData.legalReference || {},
+        priority: itemData.priority || 'medium',
+        status: 'pending',
+        evidenceRequired: itemData.evidenceRequired || false,
+        ...itemData
       };
 
       checklist.addItem(newItem);
@@ -254,34 +267,37 @@ class ComplianceService {
       markdown += `**Type:** ${checklist.organizationType}\n`;
       markdown += `**Industry:** ${checklist.industry}\n`;
       markdown += `**Status:** ${checklist.status}\n`;
-      markdown += `**Completion:** ${checklist.completionPercentage}%\n\n`;
+      markdown += `**Completion:** ${checklist.completionPercentage || 0}%\n\n`;
       markdown += `---\n\n`;
       markdown += `## Compliance Items\n\n`;
 
       const categories = {};
       for (const item of checklist.items) {
-        if (!categories[item.category]) {
-          categories[item.category] = [];
+        const cat = item.category || 'Uncategorized';
+        if (!categories[cat]) {
+          categories[cat] = [];
         }
-        categories[item.category].push(item);
+        categories[cat].push(item);
       }
 
       for (const [category, items] of Object.entries(categories)) {
         markdown += `### ${category.replace('-', ' ').toUpperCase()}\n\n`;
-        markdown += `| Item | Description | Priority | Status | Reference |\n`;
-        markdown += `|------|-------------|----------|--------|-----------|\n`;
+        markdown += `| # | Description | Priority | Status | Reference |\n`;
+        markdown += `|---|-------------|----------|--------|-----------|\n`;
         
         for (const item of items) {
           const ref = item.legalReference?.actName || 'N/A';
           const section = item.legalReference?.section || '';
           const statusEmoji = {
             'completed': '✅',
+            'verified': '✅',
             'in-progress': '🔄',
             'pending': '⏳',
             'not-applicable': '➖'
           }[item.status] || '⏳';
           
-          markdown += `| ${item.itemId} | ${item.description.substring(0, 50)}... | ${item.priority} | ${statusEmoji} ${item.status} | ${ref} ${section} |\n`;
+          const desc = item.description.length > 40 ? item.description.substring(0, 40) + '...' : item.description;
+          markdown += `| ${items.indexOf(item) + 1} | ${desc} | ${item.priority || 'medium'} | ${statusEmoji} ${item.status} | ${ref} ${section} |\n`;
         }
         markdown += `\n`;
       }
@@ -321,18 +337,19 @@ class ComplianceService {
    */
   getOrganizationTypes() {
     return [
-      'company',
-      'educational-institution',
-      'small-business',
-      'startup',
-      'government-office',
-      'hospital',
-      'bank',
-      'ngo',
-      'e-commerce',
-      'cloud-provider'
+      { value: 'financial', label: 'Financial Institution' },
+      { value: 'healthcare', label: 'Healthcare Provider' },
+      { value: 'it', label: 'IT / Software Company' },
+      { value: 'ecommerce', label: 'E-commerce Platform' },
+      { value: 'telecom', label: 'Telecom Operator' },
+      { value: 'government', label: 'Government Agency' },
+      { value: 'educational', label: 'Educational Institution' },
+      { value: 'manufacturing', label: 'Manufacturing' },
+      { value: 'retail', label: 'Retail' },
+      { value: 'startup', label: 'Startup' },
+      { value: 'general', label: 'General Business' }
     ];
   }
 }
 
-module.exports = new ComplianceService();
+module.exports = new ComplianceService(); 

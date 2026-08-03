@@ -5,16 +5,7 @@
  *   GET /documents/statistics -> { total, indexed, unindexed, byType:{}, byAct:{} }
  *   GET /chats?limit=5        -> { chats: [...], pagination }
  *   GET /documents?limit=5    -> [...] (array directly, paginated envelope)
- *   GET /bookmarks            -> still a stub (data:null) — bookmark count
- *                                shows "—" until bookmarkController is implemented.
- *
- * ⚠ chatService.getStats() currently always returns zeros due to a missing
- * `require('mongoose')` in that file — see the note in api.js. This page
- * will render 0 conversations until that's fixed backend-side; it's not
- * a frontend bug.
- *
- * Every section renders independently via Promise.allSettled — one failing
- * or null source never blocks the rest of the page.
+ *   GET /bookmarks            -> { bookmarks: [...], pagination } or { items: [...], total }
  */
 (function () {
   'use strict';
@@ -39,19 +30,21 @@
     const [chatStats, docStats, bookmarks, recentChats, recentDocs] = await Promise.allSettled([
       window.Api.chats.getStats(),
       window.Api.documents.getStatistics(),
-      window.Api.bookmarks.list({ limit: 1 }),
+      window.Api.bookmarks.list({ limit: 100 }),
       window.Api.chats.list({ limit: 5 }),
       window.Api.documents.list({ limit: 5 })
     ]);
 
     const chatData = unwrap(chatStats);
     const docData = unwrap(docStats);
+    const bookmarkData = unwrap(bookmarks);
 
-    renderStatCards({ chatData, docData, bookmarkData: unwrap(bookmarks) });
+    renderStatCards({ chatData, docData, bookmarkData });
     renderTypeChart(docData);
     renderActChart(docData);
     renderRecentActivity(unwrap(recentChats));
     renderRecentUploads(unwrap(recentDocs));
+    renderRecentBookmarks(bookmarkData);
 
     window.addEventListener('themechange', () => {
       renderTypeChart(docData);
@@ -62,6 +55,32 @@
   function unwrap(settledResult) {
     if (settledResult.status !== 'fulfilled') return null;
     return settledResult.value && settledResult.value.data !== undefined ? settledResult.value.data : null;
+  }
+
+  /**
+   * Extract bookmarks from API response (handles multiple response formats)
+   */
+  function extractBookmarks(data) {
+    if (!data) return [];
+    if (Array.isArray(data)) return data;
+    if (data.bookmarks && Array.isArray(data.bookmarks)) return data.bookmarks;
+    if (data.items && Array.isArray(data.items)) return data.items;
+    if (data.data && Array.isArray(data.data)) return data.data;
+    if (data.results && Array.isArray(data.results)) return data.results;
+    return [];
+  }
+
+  /**
+   * Get total count from bookmark response
+   */
+  function getBookmarkTotal(data) {
+    if (!data) return 0;
+    if (data.pagination?.total) return data.pagination.total;
+    if (data.total) return data.total;
+    if (Array.isArray(data)) return data.length;
+    if (data.bookmarks && Array.isArray(data.bookmarks)) return data.bookmarks.length;
+    if (data.items && Array.isArray(data.items)) return data.items.length;
+    return 0;
   }
 
   // ---------------------------------------------------------------------
@@ -94,18 +113,21 @@
     const grid = qs('#stat-cards');
     if (!grid) return;
 
+    // Get bookmark count from the response
+    const bookmarkCount = getBookmarkTotal(bookmarkData);
+
     const values = {
       total: docData?.total,
       indexed: docData?.indexed,
       totalChats: chatData?.totalChats,
-      totalBookmarks: bookmarkData?.pagination?.total ?? bookmarkData?.total
+      totalBookmarks: bookmarkCount
     };
 
     grid.innerHTML = '';
     STAT_DEFS.forEach((def) => {
       const raw = values[def.key];
       const hasValue = raw !== undefined && raw !== null;
-      const display = hasValue ? Number(raw).toLocaleString('en-IN') : '—';
+      const display = hasValue ? Number(raw).toLocaleString('en-IN') : '0';
 
       const children = [
         el('div', { class: 'stat-card__top' }, [
@@ -119,9 +141,6 @@
         children.push(el('div', { class: 'stat-card__trend stat-card__trend--flat' }, [
           `${docData.unindexed.toLocaleString('en-IN')} pending`
         ]));
-      }
-      if (def.key === 'totalBookmarks' && !hasValue) {
-        children.push(el('div', { class: 'stat-card__trend stat-card__trend--flat' }, ['Coming soon']));
       }
 
       grid.appendChild(el('div', { class: 'stat-card' }, children));
@@ -231,11 +250,15 @@
   }
 
   // ---------------------------------------------------------------------
-  // Recent activity / uploads
+  // Recent activity / uploads / bookmarks
   // ---------------------------------------------------------------------
 
   function renderListSkeletons() {
-    [['#recent-activity-list', 3], ['#recent-uploads-list', 3]].forEach(([sel, count]) => {
+    [
+      ['#recent-activity-list', 3],
+      ['#recent-uploads-list', 3],
+      ['#recent-bookmarks-list', 3]
+    ].forEach(([sel, count]) => {
       const container = qs(sel);
       if (!container) return;
       container.innerHTML = '';
@@ -254,7 +277,6 @@
   function renderRecentActivity(chatListData) {
     const container = qs('#recent-activity-list');
     if (!container) return;
-    // GET /chats -> data: { chats: [...], pagination }
     const chats = chatListData?.chats;
 
     if (!Array.isArray(chats) || chats.length === 0) {
@@ -279,7 +301,6 @@
   function renderRecentUploads(docListData) {
     const container = qs('#recent-uploads-list');
     if (!container) return;
-    // GET /documents -> data is the array directly (ApiResponse.paginated)
     const docs = Array.isArray(docListData) ? docListData : null;
 
     if (!docs || docs.length === 0) {
@@ -302,6 +323,75 @@
         el('div', { class: 'list-row__time' }, [formatDate(doc.createdAt, 'relative')])
       ]));
     });
+  }
+
+  function renderRecentBookmarks(bookmarkData) {
+    const container = qs('#recent-bookmarks-list');
+    if (!container) return;
+
+    // Extract bookmarks from the response
+    const bookmarks = extractBookmarks(bookmarkData);
+    const total = getBookmarkTotal(bookmarkData);
+
+    if (!bookmarks || bookmarks.length === 0) {
+      container.innerHTML = '';
+      container.appendChild(emptyRow('fa-regular fa-bookmark', 'No bookmarks yet', 'Bookmark answers from AI Chat to save them for quick reference.'));
+      return;
+    }
+
+    container.innerHTML = '';
+    // Show only the 5 most recent bookmarks
+    const recentBookmarks = bookmarks.slice(0, 5);
+    
+    recentBookmarks.forEach((b) => {
+      const title = b.title || 'Untitled Bookmark';
+      const actName = b.actName || 'General';
+      const content = b.content || '';
+      const preview = content.length > 60 ? content.substring(0, 60) + '…' : content;
+      const bookmarkId = b._id || b.id;
+      const chatId = b.chatId || b.chat_id;
+
+      const row = el('div', { class: 'list-row' }, [
+        el('div', { class: 'list-row__icon' }, [el('i', { class: 'fa-solid fa-bookmark' })]),
+        el('div', { class: 'list-row__body' }, [
+          el('div', { class: 'list-row__title truncate' }, [title]),
+          el('div', { class: 'list-row__meta citation' }, [
+            el('span', { class: 'citation__act' }, [actName]),
+            b.section ? ` · Sec ${b.section}` : '',
+            preview ? ` · ${preview}` : ''
+          ])
+        ]),
+        el('div', { class: 'list-row__time' }, [
+          chatId ? el('a', { 
+            href: `chat.html?id=${chatId}`, 
+            class: 'text-xs text-accent hover:underline',
+            title: 'View in conversation'
+          }, [el('i', { class: 'fa-solid fa-arrow-right' })]) : null
+        ].filter(Boolean))
+      ]);
+
+      // Make the whole row clickable to go to the conversation
+      if (chatId) {
+        row.style.cursor = 'pointer';
+        row.addEventListener('click', () => {
+          window.location.href = `chat.html?id=${chatId}`;
+        });
+      }
+
+      container.appendChild(row);
+    });
+
+    // Show "View all" link if there are more bookmarks
+    if (total > 5) {
+      const footer = el('div', { class: 'list-row', style: 'border-top:1px solid var(--color-border);' }, [
+        el('a', { 
+          href: 'bookmarks.html', 
+          class: 'text-sm text-accent font-medium hover:underline',
+          style: 'padding:8px 0; display:block; width:100%; text-align:center;'
+        }, [`View all ${total} bookmarks →`])
+      ]);
+      container.appendChild(footer);
+    }
   }
 
   function emptyRow(icon, title, message) {

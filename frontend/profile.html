@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Profile · LexShield AI</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.css">
+
+<link rel="stylesheet" href="css/variables.css">
+<link rel="stylesheet" href="css/reset.css">
+<link rel="stylesheet" href="css/layout.css">
+<link rel="stylesheet" href="css/sidebar.css">
+<link rel="stylesheet" href="css/navbar.css">
+<link rel="stylesheet" href="css/buttons.css">
+<link rel="stylesheet" href="css/forms.css">
+<link rel="stylesheet" href="css/cards.css">
+<link rel="stylesheet" href="css/modals.css">
+<link rel="stylesheet" href="css/utilities.css">
+<link rel="stylesheet" href="css/responsive.css">
+<link rel="stylesheet" href="css/dark-mode.css">
+
+<script>window.APP_CONFIG = { apiBaseUrl: 'http://localhost:5000/api/v1' };</script>
+<script src="js/theme.js"></script>
+</head>
+<body>
+
+<div class="app-shell">
+  <div id="sidebar-root" class="app-sidebar"></div>
+  <div id="topnav-root" class="app-topnav"></div>
+
+  <main class="app-main">
+    <div class="page-container">
+      <div class="page-header">
+        <div>
+          <div class="page-header__eyebrow">Account</div>
+          <h1 class="page-header__title">Profile</h1>
+          <p class="page-header__subtitle">Manage your personal information and account settings.</p>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-3">
+        <!-- Profile Info -->
+        <div class="card" style="grid-column: span 2;">
+          <h3 class="mb-4">Personal Information</h3>
+          <form id="profile-form">
+            <div class="grid grid-cols-2">
+              <div class="form-group">
+                <label class="form-label" for="profile-name">Full Name</label>
+                <input type="text" id="profile-name" class="form-control" required>
+                <div class="form-error"></div>
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="profile-email">Email Address</label>
+                <input type="email" id="profile-email" class="form-control" disabled>
+              </div>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="profile-role">Role</label>
+              <input type="text" id="profile-role" class="form-control" disabled>
+            </div>
+            <div class="form-group" style="margin-bottom:0;">
+              <label class="form-label" for="profile-org">Organization</label>
+              <input type="text" id="profile-org" class="form-control" placeholder="Your organization name">
+            </div>
+            <div class="form-error" id="profile-form-error"></div>
+            <div class="flex gap-3 mt-4">
+              <button type="submit" id="profile-save-btn" class="btn btn--primary">
+                <span class="btn__spinner"></span>
+                Save Changes
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <!-- Avatar / Quick Actions -->
+        <div class="card" style="grid-column: span 1;">
+          <div class="flex flex-col items-center text-center">
+            <div id="profile-avatar" class="avatar" style="width:80px;height:80px;font-size:32px;background:var(--color-accent);color:#fff;border-radius:50%;display:flex;align-items:center;justify-content:center;margin-bottom:16px;"></div>
+            <h4 id="profile-avatar-name" class="mb-1"></h4>
+            <span id="profile-avatar-email" class="text-sm text-secondary"></span>
+            <div class="divider w-full"></div>
+            <button type="button" id="change-password-btn" class="btn btn--outline btn--block"><i class="fa-solid fa-key"></i> Change Password</button>
+            <button type="button" id="profile-logout-btn" class="btn btn--danger-outline btn--block mt-2"><i class="fa-solid fa-arrow-right-from-bracket"></i> Log Out</button>
+          </div>
+        </div>
+
+        <!-- Password Change Modal -->
+        <div class="modal-backdrop" id="password-modal-backdrop">
+          <div class="modal">
+            <div class="modal__header">
+              <div>
+                <div class="modal__title">Change Password</div>
+                <div class="modal__subtitle">Update your account password.</div>
+              </div>
+              <button type="button" class="modal__close" id="password-modal-close"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <form id="password-form">
+              <div class="modal__body">
+                <div class="form-group">
+                  <label class="form-label" for="current-password">Current Password</label>
+                  <input type="password" id="current-password" class="form-control" required>
+                  <div class="form-error"></div>
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="new-password">New Password</label>
+                  <input type="password" id="new-password" class="form-control" required>
+                  <div class="form-hint">8+ characters, with uppercase, lowercase, a number, and a symbol.</div>
+                  <div class="form-error"></div>
+                </div>
+                <div class="form-group" style="margin-bottom:0;">
+                  <label class="form-label" for="confirm-password">Confirm New Password</label>
+                  <input type="password" id="confirm-password" class="form-control" required>
+                  <div class="form-error"></div>
+                </div>
+                <div class="form-error" id="password-form-error"></div>
+              </div>
+              <div class="modal__footer">
+                <button type="button" class="btn btn--ghost" onclick="document.getElementById('password-modal-backdrop').classList.remove('is-open')">Cancel</button>
+                <button type="submit" id="password-submit-btn" class="btn btn--primary">
+                  <span class="btn__spinner"></span>
+                  Update Password
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script src="js/utils.js"></script>
+<script src="js/validators.js"></script>
+<script src="js/api.js"></script>
+<script src="js/notifications.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<script src="js/auth.js"></script>
+<script src="js/sidebar.js"></script>
+<script src="js/navbar.js"></script>
+<script src="js/profile.js"></script>
+</body>
+</html>

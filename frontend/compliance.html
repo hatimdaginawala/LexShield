@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Compliance · LexShield AI</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.css">
+
+<link rel="stylesheet" href="css/variables.css">
+<link rel="stylesheet" href="css/reset.css">
+<link rel="stylesheet" href="css/layout.css">
+<link rel="stylesheet" href="css/sidebar.css">
+<link rel="stylesheet" href="css/navbar.css">
+<link rel="stylesheet" href="css/buttons.css">
+<link rel="stylesheet" href="css/forms.css">
+<link rel="stylesheet" href="css/cards.css">
+<link rel="stylesheet" href="css/tables.css">
+<link rel="stylesheet" href="css/modals.css">
+<link rel="stylesheet" href="css/utilities.css">
+<link rel="stylesheet" href="css/responsive.css">
+<link rel="stylesheet" href="css/dark-mode.css">
+
+<script>window.APP_CONFIG = { apiBaseUrl: 'http://localhost:5000/api/v1' };</script>
+<script src="js/theme.js"></script>
+</head>
+<body>
+
+<div class="app-shell">
+  <div id="sidebar-root" class="app-sidebar"></div>
+  <div id="topnav-root" class="app-topnav"></div>
+
+  <main class="app-main">
+    <div class="page-container">
+
+      <!-- List View -->
+      <div id="compliance-list-view">
+        <div class="page-header">
+          <div>
+            <div class="page-header__eyebrow">Legal Tools</div>
+            <h1 class="page-header__title">Compliance Checklist</h1>
+            <p class="page-header__subtitle">Generate and track compliance checklists tailored to your organization.</p>
+          </div>
+          <div class="page-header__actions">
+            <button type="button" id="new-compliance-btn" class="btn btn--primary"><i class="fa-solid fa-plus"></i> New Checklist</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-3 mb-6" id="compliance-stat-cards"></div>
+
+        <div class="grid grid-cols-3" id="compliance-grid"></div>
+      </div>
+
+      <!-- Detail View -->
+      <div id="compliance-detail-view" class="hidden">
+        <div class="page-header">
+          <div>
+            <button type="button" id="back-to-list-btn" class="btn btn--ghost btn--sm mb-2"><i class="fa-solid fa-arrow-left"></i> All checklists</button>
+            <h1 class="page-header__title" id="compliance-detail-title">Checklist</h1>
+            <p class="page-header__subtitle" id="compliance-detail-org"></p>
+          </div>
+          <div class="page-header__actions">
+            <div class="flex items-center gap-2">
+              <span class="text-sm text-secondary" id="completion-badge">0% complete</span>
+              <button type="button" id="compliance-export-btn" class="btn btn--outline"><i class="fa-solid fa-download"></i> Export</button>
+              <button type="button" id="compliance-delete-btn" class="btn btn--danger-outline btn--icon"><i class="fa-solid fa-trash"></i></button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card mb-4">
+          <div class="flex justify-between items-center">
+            <div>
+              <span class="badge badge--neutral" id="detail-industry">Industry</span>
+              <span class="badge badge--neutral" id="detail-employees">Employees</span>
+            </div>
+            <div class="flex gap-2">
+              <button type="button" id="add-item-btn" class="btn btn--outline btn--sm"><i class="fa-solid fa-plus"></i> Add Item</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="compliance-detail-body"></div>
+      </div>
+
+    </div>
+  </main>
+</div>
+
+<!-- Generate Modal -->
+<div class="modal-backdrop" id="generate-modal-backdrop">
+  <div class="modal">
+    <div class="modal__header">
+      <div>
+        <div class="modal__title">Generate Compliance Checklist</div>
+        <div class="modal__subtitle">Choose your organization type to get a tailored checklist.</div>
+      </div>
+      <button type="button" class="modal__close" id="generate-modal-close"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <form id="generate-form">
+      <div class="modal__body">
+        <div class="form-group">
+          <label class="form-label" for="generate-org-type">Organization Type</label>
+          <div class="select-wrap">
+            <select id="generate-org-type" class="form-control" required>
+              <option value="">Select type…</option>
+              <option value="financial">Financial Institution</option>
+              <option value="healthcare">Healthcare Provider</option>
+              <option value="it">IT / Software Company</option>
+              <option value="ecommerce">E-commerce Platform</option>
+              <option value="telecom">Telecom Operator</option>
+              <option value="government">Government Agency</option>
+              <option value="educational">Educational Institution</option>
+              <option value="manufacturing">Manufacturing</option>
+              <option value="retail">Retail</option>
+              <option value="startup">Startup</option>
+              <option value="general">General Business</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="generate-org-name">Organization Name</label>
+          <input type="text" id="generate-org-name" class="form-control" placeholder="Acme Technologies Pvt. Ltd." required>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="generate-industry">Industry</label>
+          <input type="text" id="generate-industry" class="form-control" placeholder="e.g. Fintech, Healthcare, SaaS">
+        </div>
+        <div class="form-group" style="margin-bottom:0;">
+          <label class="form-label" for="generate-employees">Employee Count</label>
+          <input type="number" id="generate-employees" class="form-control" placeholder="50">
+        </div>
+      </div>
+      <div class="modal__footer">
+        <button type="button" class="btn btn--ghost" onclick="document.getElementById('generate-modal-backdrop').classList.remove('is-open')">Cancel</button>
+        <button type="submit" id="generate-submit-btn" class="btn btn--primary">
+          <span class="btn__spinner"></span>
+          Generate
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Add Item Modal -->
+<div class="modal-backdrop" id="add-item-modal-backdrop">
+  <div class="modal">
+    <div class="modal__header">
+      <div>
+        <div class="modal__title">Add Checklist Item</div>
+        <div class="modal__subtitle">Add a custom compliance requirement.</div>
+      </div>
+      <button type="button" class="modal__close" id="add-item-modal-close"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <form id="add-item-form">
+      <div class="modal__body">
+        <div class="form-group">
+          <label class="form-label" for="add-item-category">Category</label>
+          <input type="text" id="add-item-category" class="form-control" placeholder="e.g. Data Protection" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="add-item-description">Description</label>
+          <textarea id="add-item-description" class="form-control" rows="3" placeholder="Describe the compliance requirement…" required></textarea>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="add-item-legal-ref">Legal Reference</label>
+          <input type="text" id="add-item-legal-ref" class="form-control" placeholder="e.g. IT Act Sec. 43A">
+        </div>
+        <div class="form-group" style="margin-bottom:0;">
+          <label class="form-label" for="add-item-priority">Priority</label>
+          <div class="select-wrap">
+            <select id="add-item-priority" class="form-control">
+              <option value="low">Low</option>
+              <option value="medium" selected>Medium</option>
+              <option value="high">High</option>
+              <option value="critical">Critical</option>
+            </select>
+          </div>
+        </div>
+      </div>
+      <div class="modal__footer">
+        <button type="button" class="btn btn--ghost" onclick="document.getElementById('add-item-modal-backdrop').classList.remove('is-open')">Cancel</button>
+        <button type="submit" id="add-item-submit-btn" class="btn btn--primary">
+          <span class="btn__spinner"></span>
+          Add Item
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script src="js/utils.js"></script>
+<script src="js/validators.js"></script>
+<script src="js/api.js"></script>
+<script src="js/notifications.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<script src="js/auth.js"></script>
+<script src="js/sidebar.js"></script>
+<script src="js/navbar.js"></script>
+<script src="js/compliance.js"></script>
+</body>
+</html>

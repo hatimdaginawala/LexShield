@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Admin · LexShield AI</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.css">
+
+<link rel="stylesheet" href="css/variables.css">
+<link rel="stylesheet" href="css/reset.css">
+<link rel="stylesheet" href="css/layout.css">
+<link rel="stylesheet" href="css/sidebar.css">
+<link rel="stylesheet" href="css/navbar.css">
+<link rel="stylesheet" href="css/buttons.css">
+<link rel="stylesheet" href="css/forms.css">
+<link rel="stylesheet" href="css/cards.css">
+<link rel="stylesheet" href="css/tables.css">
+<link rel="stylesheet" href="css/modals.css">
+<link rel="stylesheet" href="css/utilities.css">
+<link rel="stylesheet" href="css/responsive.css">
+<link rel="stylesheet" href="css/dark-mode.css">
+
+<script>window.APP_CONFIG = { apiBaseUrl: 'http://localhost:5000/api/v1' };</script>
+<script src="js/theme.js"></script>
+</head>
+<body>
+
+<div class="app-shell">
+  <div id="sidebar-root" class="app-sidebar"></div>
+  <div id="topnav-root" class="app-topnav"></div>
+
+  <main class="app-main">
+    <div class="page-container">
+      <div class="page-header">
+        <div>
+          <div class="page-header__eyebrow">Administration</div>
+          <h1 class="page-header__title">Admin Dashboard</h1>
+          <p class="page-header__subtitle">Manage users, system settings, and knowledge base operations.</p>
+        </div>
+      </div>
+
+      <!-- Admin Stats -->
+      <div class="grid grid-cols-4 mb-6" id="admin-stat-cards"></div>
+
+      <!-- Tabs -->
+      <div class="card mb-6">
+        <div class="flex gap-2 border-bottom" style="border-bottom:1px solid var(--color-border);">
+          <button type="button" class="btn btn--ghost admin-tab is-active" data-tab="users"><i class="fa-solid fa-users"></i> Users</button>
+          <button type="button" class="btn btn--ghost admin-tab" data-tab="documents"><i class="fa-solid fa-file-pdf"></i> Documents</button>
+          <button type="button" class="btn btn--ghost admin-tab" data-tab="system"><i class="fa-solid fa-server"></i> System</button>
+          <button type="button" class="btn btn--ghost admin-tab" data-tab="logs"><i class="fa-solid fa-list-ul"></i> Logs</button>
+        </div>
+      </div>
+
+      <!-- Tab Content: Users -->
+      <div id="tab-users" class="admin-tab-content">
+        <div class="data-table-card">
+          <div class="data-table-toolbar">
+            <div class="data-table-toolbar__search">
+              <i class="fa-solid fa-magnifying-glass"></i>
+              <input type="search" id="admin-user-search" placeholder="Search users…" autocomplete="off">
+            </div>
+            <button type="button" id="admin-invite-user-btn" class="btn btn--primary btn--sm"><i class="fa-solid fa-plus"></i> Invite User</button>
+          </div>
+          <div class="data-table-scroll">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>User</th>
+                  <th>Email</th>
+                  <th>Role</th>
+                  <th>Status</th>
+                  <th>Joined</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody id="admin-user-table-body"></tbody>
+            </table>
+          </div>
+          <div class="data-table-pagination" id="admin-user-pagination"></div>
+        </div>
+      </div>
+
+      <!-- Tab Content: Documents -->
+      <div id="tab-documents" class="admin-tab-content hidden">
+        <div class="data-table-card">
+          <div class="data-table-toolbar">
+            <div class="data-table-toolbar__search">
+              <i class="fa-solid fa-magnifying-glass"></i>
+              <input type="search" id="admin-doc-search" placeholder="Search documents…" autocomplete="off">
+            </div>
+            <button type="button" id="admin-rebuild-index-btn" class="btn btn--outline btn--sm"><i class="fa-solid fa-rotate"></i> Rebuild Index</button>
+          </div>
+          <div class="data-table-scroll">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Document</th>
+                  <th>Act</th>
+                  <th>Type</th>
+                  <th>Status</th>
+                  <th>Added</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody id="admin-doc-table-body"></tbody>
+            </table>
+          </div>
+          <div class="data-table-pagination" id="admin-doc-pagination"></div>
+        </div>
+      </div>
+
+      <!-- Tab Content: System -->
+      <div id="tab-system" class="admin-tab-content hidden">
+        <div class="grid grid-cols-2">
+          <div class="card">
+            <h4 class="mb-3">System Status</h4>
+            <div id="system-status-list"></div>
+          </div>
+          <div class="card">
+            <h4 class="mb-3">Quick Actions</h4>
+            <div class="flex flex-col gap-2">
+              <button type="button" id="admin-rebuild-btn" class="btn btn--outline btn--block"><i class="fa-solid fa-rotate"></i> Rebuild Vector Index</button>
+              <button type="button" id="admin-clear-cache-btn" class="btn btn--outline btn--block"><i class="fa-solid fa-broom"></i> Clear Cache</button>
+              <button type="button" id="admin-restart-chroma-btn" class="btn btn--outline btn--block"><i class="fa-solid fa-database"></i> Restart ChromaDB</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab Content: Logs -->
+      <div id="tab-logs" class="admin-tab-content hidden">
+        <div class="card">
+          <div class="flex justify-between items-center mb-3">
+            <h4>Recent Logs</h4>
+            <button type="button" id="admin-refresh-logs-btn" class="btn btn--outline btn--sm"><i class="fa-solid fa-rotate"></i> Refresh</button>
+          </div>
+          <div id="admin-log-list" style="max-height:400px;overflow-y:auto;font-family:var(--font-mono);font-size:12px;background:var(--color-bg);border-radius:var(--radius-md);padding:var(--space-3);"></div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- Invite User Modal -->
+<div class="modal-backdrop" id="invite-modal-backdrop">
+  <div class="modal">
+    <div class="modal__header">
+      <div>
+        <div class="modal__title">Invite User</div>
+        <div class="modal__subtitle">Add a new user to the system.</div>
+      </div>
+      <button type="button" class="modal__close" id="invite-modal-close"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <form id="invite-form">
+      <div class="modal__body">
+        <div class="form-group">
+          <label class="form-label" for="invite-name">Full Name</label>
+          <input type="text" id="invite-name" class="form-control" required>
+          <div class="form-error"></div>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="invite-email">Email</label>
+          <input type="email" id="invite-email" class="form-control" required>
+          <div class="form-error"></div>
+        </div>
+        <div class="form-group" style="margin-bottom:0;">
+          <label class="form-label" for="invite-role">Role</label>
+          <div class="select-wrap">
+            <select id="invite-role" class="form-control">
+              <option value="user">User</option>
+              <option value="moderator">Moderator</option>
+              <option value="admin">Admin</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-error" id="invite-form-error"></div>
+      </div>
+      <div class="modal__footer">
+        <button type="button" class="btn btn--ghost" onclick="document.getElementById('invite-modal-backdrop').classList.remove('is-open')">Cancel</button>
+        <button type="submit" id="invite-submit-btn" class="btn btn--primary">
+          <span class="btn__spinner"></span>
+          Send Invite
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script src="js/utils.js"></script>
+<script src="js/validators.js"></script>
+<script src="js/api.js"></script>
+<script src="js/notifications.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<script src="js/auth.js"></script>
+<script src="js/sidebar.js"></script>
+<script src="js/navbar.js"></script>
+<script src="js/admin.js"></script>
+</body>
+</html>

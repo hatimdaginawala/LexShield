@@ -22,16 +22,19 @@ const checklistItemSchema = new mongoose.Schema({
   },
   priority: {
     type: String,
-    enum: ['high', 'medium', 'low'],
+    enum: ['critical', 'high', 'medium', 'low'],
     default: 'medium'
   },
   status: {
     type: String,
-    enum: ['pending', 'in-progress', 'completed', 'not-applicable'],
+    enum: ['pending', 'in-progress', 'completed', 'verified', 'not-applicable'],
     default: 'pending'
   },
   notes: String,
-  evidenceRequired: Boolean,
+  evidenceRequired: {
+    type: Boolean,
+    default: false
+  },
   deadline: Date,
   completedAt: Date,
   completedBy: {
@@ -63,16 +66,17 @@ const complianceChecklistSchema = new mongoose.Schema({
   organizationType: {
     type: String,
     enum: [
-      'company',
-      'educational-institution',
-      'small-business',
+      'financial',
+      'healthcare',
+      'it',
+      'ecommerce',
+      'telecom',
+      'government',
+      'educational',
+      'manufacturing',
+      'retail',
       'startup',
-      'government-office',
-      'hospital',
-      'bank',
-      'ngo',
-      'e-commerce',
-      'cloud-provider'
+      'general'
     ],
     required: true
   },
@@ -85,7 +89,8 @@ const complianceChecklistSchema = new mongoose.Schema({
     required: true
   },
   employeeCount: {
-    type: Number
+    type: Number,
+    default: 0
   },
   complianceAreas: [{
     type: String,
@@ -104,12 +109,30 @@ const complianceChecklistSchema = new mongoose.Schema({
   }],
   items: [checklistItemSchema],
   metadata: {
-    totalItems: Number,
-    completedItems: Number,
-    inProgressItems: Number,
-    pendingItems: Number,
-    notApplicableItems: Number,
-    completionPercentage: Number
+    totalItems: {
+      type: Number,
+      default: 0
+    },
+    completedItems: {
+      type: Number,
+      default: 0
+    },
+    inProgressItems: {
+      type: Number,
+      default: 0
+    },
+    pendingItems: {
+      type: Number,
+      default: 0
+    },
+    notApplicableItems: {
+      type: Number,
+      default: 0
+    },
+    completionPercentage: {
+      type: Number,
+      default: 0
+    }
   },
   priority: {
     type: String,
@@ -137,15 +160,7 @@ const complianceChecklistSchema = new mongoose.Schema({
       type: Date,
       default: Date.now
     }
-  }],
-  createdAt: {
-    type: Date,
-    default: Date.now
-  },
-  updatedAt: {
-    type: Date,
-    default: Date.now
-  }
+  }]
 }, {
   timestamps: true,
   toJSON: { virtuals: true },
@@ -159,15 +174,18 @@ complianceChecklistSchema.index({ tags: 1 });
 
 // Virtual for completion percentage
 complianceChecklistSchema.virtual('completionPercentage').get(function() {
-  if (this.items.length === 0) return 0;
-  const completed = this.items.filter(i => i.status === 'completed').length;
+  if (!this.items || this.items.length === 0) return 0;
+  const completed = this.items.filter(i => i.status === 'completed' || i.status === 'verified').length;
   return Math.round((completed / this.items.length) * 100);
 });
 
 // Virtual for summary
 complianceChecklistSchema.virtual('summary').get(function() {
+  if (!this.items || this.items.length === 0) {
+    return { total: 0, completed: 0, inProgress: 0, pending: 0, notApplicable: 0 };
+  }
   const total = this.items.length;
-  const completed = this.items.filter(i => i.status === 'completed').length;
+  const completed = this.items.filter(i => i.status === 'completed' || i.status === 'verified').length;
   const inProgress = this.items.filter(i => i.status === 'in-progress').length;
   const pending = this.items.filter(i => i.status === 'pending').length;
   const notApplicable = this.items.filter(i => i.status === 'not-applicable').length;
@@ -183,9 +201,20 @@ complianceChecklistSchema.methods.updateStatus = function(itemId, status, notes)
   item.status = status;
   if (notes) item.notes = notes;
   
-  if (status === 'completed') {
+  if (status === 'completed' || status === 'verified') {
     item.completedAt = new Date();
   }
+  
+  // Update metadata
+  const summary = this.summary;
+  this.metadata = {
+    totalItems: summary.total,
+    completedItems: summary.completed,
+    inProgressItems: summary.inProgress,
+    pendingItems: summary.pending,
+    notApplicableItems: summary.notApplicable,
+    completionPercentage: this.completionPercentage
+  };
   
   this.updatedAt = new Date();
   return this;
@@ -193,12 +222,30 @@ complianceChecklistSchema.methods.updateStatus = function(itemId, status, notes)
 
 complianceChecklistSchema.methods.addItem = function(item) {
   this.items.push(item);
+  const summary = this.summary;
+  this.metadata = {
+    totalItems: summary.total,
+    completedItems: summary.completed,
+    inProgressItems: summary.inProgress,
+    pendingItems: summary.pending,
+    notApplicableItems: summary.notApplicable,
+    completionPercentage: this.completionPercentage
+  };
   this.updatedAt = new Date();
   return this;
 };
 
 complianceChecklistSchema.methods.removeItem = function(itemId) {
   this.items = this.items.filter(i => i.itemId !== itemId);
+  const summary = this.summary;
+  this.metadata = {
+    totalItems: summary.total,
+    completedItems: summary.completed,
+    inProgressItems: summary.inProgress,
+    pendingItems: summary.pending,
+    notApplicableItems: summary.notApplicable,
+    completionPercentage: this.completionPercentage
+  };
   this.updatedAt = new Date();
   return this;
 };

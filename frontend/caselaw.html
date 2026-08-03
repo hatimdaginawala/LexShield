@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Case Law · LexShield AI</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.css">
+
+<link rel="stylesheet" href="css/variables.css">
+<link rel="stylesheet" href="css/reset.css">
+<link rel="stylesheet" href="css/layout.css">
+<link rel="stylesheet" href="css/sidebar.css">
+<link rel="stylesheet" href="css/navbar.css">
+<link rel="stylesheet" href="css/buttons.css">
+<link rel="stylesheet" href="css/forms.css">
+<link rel="stylesheet" href="css/cards.css">
+<link rel="stylesheet" href="css/tables.css">
+<link rel="stylesheet" href="css/modals.css">
+<link rel="stylesheet" href="css/utilities.css">
+<link rel="stylesheet" href="css/responsive.css">
+<link rel="stylesheet" href="css/dark-mode.css">
+
+<script>window.APP_CONFIG = { apiBaseUrl: 'http://localhost:5000/api/v1' };</script>
+<script src="js/theme.js"></script>
+</head>
+<body>
+
+<div class="app-shell">
+  <div id="sidebar-root" class="app-sidebar"></div>
+  <div id="topnav-root" class="app-topnav"></div>
+
+  <main class="app-main">
+    <div class="page-container">
+      <div class="page-header">
+        <div>
+          <div class="page-header__eyebrow">Legal Research</div>
+          <h1 class="page-header__title">Case Law</h1>
+          <p class="page-header__subtitle">Search and research case law related to Indian cyber law.</p>
+        </div>
+      </div>
+
+      <!-- Search -->
+      <div class="card mb-6">
+        <form id="caselaw-search-form">
+          <div class="flex gap-3" style="align-items:flex-end;">
+            <div class="form-group" style="flex:1; margin-bottom:0;">
+              <label class="form-label" for="caselaw-query">Search cases</label>
+              <input type="text" id="caselaw-query" class="form-control" placeholder="e.g. 'phishing conviction IT Act'" required>
+            </div>
+            <button type="submit" id="caselaw-search-btn" class="btn btn--primary">
+              <span class="btn__spinner"></span>
+              <i class="fa-solid fa-scale-balanced"></i> Search
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Browse by Act -->
+      <div class="card mb-6">
+        <h3 class="mb-3">Browse by Act</h3>
+        <div class="flex flex-wrap gap-2" id="act-browse-list">
+          <button type="button" class="btn btn--outline btn--sm" data-act="IT Act">IT Act 2000</button>
+          <button type="button" class="btn btn--outline btn--sm" data-act="DPDP Act">DPDP Act 2023</button>
+          <button type="button" class="btn btn--outline btn--sm" data-act="IPC">IPC</button>
+          <button type="button" class="btn btn--outline btn--sm" data-act="BNS">BNS 2023</button>
+        </div>
+      </div>
+
+      <!-- Results -->
+      <div id="caselaw-results">
+        <div class="flex justify-between items-center mb-4">
+          <span id="caselaw-count" class="text-sm text-secondary">0 cases found</span>
+        </div>
+        <div id="caselaw-list"></div>
+        <div id="caselaw-pagination" class="data-table-pagination"></div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- Case Detail Modal -->
+<div class="modal-backdrop" id="case-modal-backdrop">
+  <div class="modal modal--lg">
+    <div class="modal__header">
+      <div>
+        <div class="modal__title" id="case-modal-title">Case</div>
+        <div class="modal__subtitle" id="case-modal-citation"></div>
+      </div>
+      <button type="button" class="modal__close" id="case-modal-close"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div class="modal__body" id="case-modal-body"></div>
+    <div class="modal__footer">
+      <button type="button" class="btn btn--ghost" id="case-modal-close-btn">Close</button>
+      <a href="#" id="case-modal-chat-btn" class="btn btn--primary"><i class="fa-solid fa-comment"></i> Discuss in Chat</a>
+    </div>
+  </div>
+</div>
+
+<script src="js/utils.js"></script>
+<script src="js/validators.js"></script>
+<script src="js/api.js"></script>
+<script src="js/notifications.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<script src="js/auth.js"></script>
+<script src="js/sidebar.js"></script>
+<script src="js/navbar.js"></script>
+<script src="js/caselaw.js"></script>
+</body>
+</html>

@@ -9,15 +9,6 @@
  *   error   : { success:false, statusCode, message, errors?, timestamp }
  *
  * ROUTE PREFIX (confirmed from backend/server.js): /api/v1/*
- *
- * AUTH RESPONSE SHAPE (confirmed from backend/services/authService.js):
- *   POST /auth/login, /auth/register -> data: { user: <userModel>, accessToken, refreshToken, expiresIn }
- *   POST /auth/refresh                -> data: { accessToken, refreshToken, expiresIn }
- *   ⚠ Field is `accessToken`, NOT `token` — generateTokens() in authService.js names it that way.
- *
- * ⚠ REMAINING STUB CONTROLLERS — still return `data: null` as of the last
- * check: adminController, bookmarkController, caseLawController,
- * userController.getPreferences (missing a return statement entirely).
  */
 (function (window) {
   'use strict';
@@ -183,27 +174,12 @@
       register: (data) => request('/auth/register', { method: 'POST', body: data, skipAuth: true }),
       logout: () => request('/auth/logout', { method: 'POST' }).catch(() => null),
       forgotPassword: (email) => request('/auth/forgot-password', { method: 'POST', body: { email }, skipAuth: true }),
-      resetPassword: (token, password) => request('/auth/reset-password', { method: 'POST', body: { token, password }, skipAuth: true })
+      resetPassword: (token, password) => request('/auth/reset-password', { method: 'POST', body: { token, password }, skipAuth: true }),
+      refresh: (refreshToken) => request('/auth/refresh', { method: 'POST', body: { refreshToken }, skipAuth: true }),
+      verify: () => request('/auth/verify', { method: 'GET' })
     },
 
-    // ---- Chats (chatController + chatService — CONFIRMED real shapes) ----
-    // GET /chats/stats -> data: { totalChats, totalMessages, lastChatAt }
-    //   ⚠ chatService.getStats() has a bug (missing `require('mongoose')`);
-    //   until fixed it always returns { totalChats:0, totalMessages:0, lastChatAt:null }.
-    // GET /chats       -> data: { chats: [...], pagination: {page,limit,total,totalPages} }
-    //   (pagination nested INSIDE data here, unlike /documents below)
-    // GET /chats/:id   -> data: <ChatHistory doc> { _id, title, messages:[{role,content,citations,timestamp}], ... }
-    // POST /chats      -> data: <new ChatHistory doc>
-    // POST /chats/:id/messages -> data: { chatId, message, citations, confidenceScore, disclaimer, chat:{id,title,messageCount,createdAt} }
-    //   ⚠ `message.content` is the RAW LLM text, which itself already contains
-    //   "Applicable Act / Section / Explanation / Legal Excerpt" as plain text
-    //   (see ollamaService.buildPrompt). `citations` is a SEPARATE array from
-    //   retrieval — render both; don't assume the answer text has no structure.
-    //   ⚠ Citation objects only reliably have: actName, section, title, content,
-    //   sourcePage, confidenceScore (documentName/documentId are usually empty —
-    //   questionService.formatCitations doesn't set them from Chroma metadata consistently).
-    // GET /chats/search/:query -> data: [{ chatId, title, matchingMessages:[{role,content,preview}], matchCount, updatedAt }]
-    //   (this is a DIFFERENT shape than the normal list — no pagination, no `chats` wrapper)
+    // ---- Chats ----
     chats: {
       getStats: () => request('/chats/stats'),
       list: (params) => request('/chats', { params }),
@@ -218,55 +194,51 @@
       search: (query) => request(`/chats/search/${encodeURIComponent(query)}`)
     },
 
-    // ---- Questions (questionController — real service) ----
-    // POST /questions/suggestions -> data: [string, string, string] (canned follow-up templates,
-    //   NOT AI-generated — see questionService.getSuggestions, it's static string interpolation)
+    // ---- Questions ----
     questions: {
       suggestions: (question, chatHistory) => request('/questions/suggestions', { method: 'POST', body: { question, chatHistory } })
     },
 
-    // ---- Bookmarks (bookmarkController is currently a stub — data:null) ----
-    // ⚠ ASSUMED payload shape for POST /bookmarks since no bookmarkModel.js
-    // has been shared: { type, chatId, messageIndex, content, actName, section }.
-    // The stub accepts anything without validating, so this won't error, but
-    // it also won't actually persist until bookmarkController is implemented.
+    // ---- Bookmarks ----
     bookmarks: {
       list: (params) => request('/bookmarks', { params }),
-      create: (payload) => request('/bookmarks', { method: 'POST', body: payload })
+      get: (id) => request(`/bookmarks/${id}`),
+      create: (payload) => request('/bookmarks', { method: 'POST', body: payload }),
+      update: (id, payload) => request(`/bookmarks/${id}`, { method: 'PUT', body: payload }),
+      delete: (id) => request(`/bookmarks/${id}`, { method: 'DELETE' }),
+      deleteAll: () => request('/bookmarks', { method: 'DELETE' }),
+      toggle: (payload) => request('/bookmarks/toggle', { method: 'POST', body: payload }),
+      search: (params) => request('/bookmarks/search', { params }),
+      getStats: () => request('/bookmarks/stats'),
+      getByAct: (actName) => request(`/bookmarks/act/${encodeURIComponent(actName)}`),
+      export: (params) => request('/bookmarks/export', { params, rawResponse: true })
     },
 
-    // ---- Documents (documentController + documentService — CONFIRMED real shapes) ----
-    // GET /documents/statistics -> data: { total, indexed, unindexed,
-    //   byType: { [documentType]: count }, byAct: { [actName]: count } }
-    // GET /documents -> uses ApiResponse.paginated(): `data` is the array of
-    //   documents directly, `pagination` is a SIBLING key of `data`.
-    // ⚠ POST /documents/ingest does NOT accept a file upload — it takes
-    //   { filePath } pointing to a JSON knowledge-base file already on the
-    //   SERVER's disk (see documentController.ingestKnowledgeBase). There is
-    //   no real multipart PDF upload endpoint wired up yet (adminController
-    //   .uploadDocument is a stub), even though documentUploadService.js has
-    //   real logic for it. The Documents page reflects this honestly rather
-    //   than pretending a working upload button exists.
+    // ---- Documents ----
     documents: {
       getStatistics: () => request('/documents/statistics', { skipAuth: true }),
       list: (params) => request('/documents', { params, skipAuth: true }),
+      get: (id) => request(`/documents/${id}`, { skipAuth: true }),
       getTypes: () => request('/documents/types', { skipAuth: true }),
       getActs: () => request('/documents/acts', { skipAuth: true }),
+      getByAct: (actName) => request(`/documents/acts/${encodeURIComponent(actName)}`, { skipAuth: true }),
+      getBySection: (actName, section) => request(`/documents/acts/${encodeURIComponent(actName)}/sections/${encodeURIComponent(section)}`, { skipAuth: true }),
       ingest: (filePath) => request('/documents/ingest', { method: 'POST', body: { filePath } }),
       delete: (documentId) => request(`/documents/${documentId}`, { method: 'DELETE' })
     },
 
-    // ---- Search (searchController + searchService — real, but depends on
-    // live Ollama embeddings + ChromaDB retrieval at request time; can fail
-    // if those services are down even though the route itself is correct) ----
+    // ---- Search ----
     search: {
       query: (params) => request('/search', { params, skipAuth: true }),
       suggestions: (query) => request(`/search/suggestions/${encodeURIComponent(query)}`, { skipAuth: true }),
       filters: (q) => request('/search/filters', { params: { q }, skipAuth: true }),
-      advanced: (filters) => request('/search/advanced', { method: 'POST', body: filters, skipAuth: true })
+      advanced: (filters) => request('/search/advanced', { method: 'POST', body: filters, skipAuth: true }),
+      byAct: (actName) => request(`/search/act/${encodeURIComponent(actName)}`, { skipAuth: true }),
+      bySection: (actName, section) => request(`/search/section/${encodeURIComponent(actName)}/${encodeURIComponent(section)}`, { skipAuth: true }),
+      byKeyword: (keyword) => request(`/search/keyword/${encodeURIComponent(keyword)}`, { skipAuth: true })
     },
 
-    // ---- Policy Generator (policyController + policyService — real) ----
+    // ---- Policies ----
     policies: {
       getTemplates: () => request('/policies/templates'),
       getTemplate: (type) => request(`/policies/templates/${type}`),
@@ -281,7 +253,7 @@
       export: (id, format) => request(`/policies/${id}/export`, { params: { format }, rawResponse: true })
     },
 
-    // ---- Compliance Checklist (complianceController + complianceService — real) ----
+    // ---- Compliance ----
     compliance: {
       getTypes: () => request('/compliance/types'),
       list: (params) => request('/compliance', { params }),
@@ -294,47 +266,52 @@
       export: (id, format) => request(`/compliance/${id}/export`, { params: { format }, rawResponse: true })
     },
 
-    // ---- Case Law (caseLawController is ENTIRELY a stub — every method
-    // returns data:null. Routes are wired correctly; nothing persists yet. ----
+    // ---- Case Law ----
     caseLaw: {
       search: (params) => request('/caselaws', { params }),
       get: (id) => request(`/caselaws/${id}`),
       getByAct: (actName) => request(`/caselaws/act/${encodeURIComponent(actName)}`),
-      getBySection: (section) => request(`/caselaws/section/${encodeURIComponent(section)}`)
+      getBySection: (section) => request(`/caselaws/section/${encodeURIComponent(section)}`),
+      getByCourt: (court) => request(`/caselaws/court/${encodeURIComponent(court)}`),
+      getRecent: (params) => request('/caselaws/recent', { params })
     },
 
-    // ---- Users (userController + userService — real) ----
+    // ---- Users ----
     users: {
       getProfile: () => request('/users/me'),
       updateProfile: (data) => request('/users/me', { method: 'PUT', body: data }),
       changePassword: (currentPassword, newPassword) => request('/users/me/password', { method: 'PUT', body: { currentPassword, newPassword } }),
       getPreferences: () => request('/users/me/preferences'),
-      updatePreferences: (preferences) => request('/users/me/preferences', { method: 'PUT', body: { preferences } })
+      updatePreferences: (preferences) => request('/users/me/preferences', { method: 'PUT', body: { preferences } }),
+      deleteAccount: () => request('/users/me', { method: 'DELETE' })
     },
 
-    // ---- Admin (adminController is ENTIRELY a stub — every method returns
-    // data:null, even though userService.js already has real, working
-    // implementations for getAllUsers/updateUserRole/updateUserStatus/
-    // deleteUser/getStats that adminController simply never calls. Wiring
-    // adminController's user-management methods to those existing userService
-    // functions would make most of this page work immediately. ----
+    // ---- Admin ----
     admin: {
       getStats: () => request('/admin/stats'),
       getUsers: (params) => request('/admin/users', { params }),
       updateUserRole: (id, role) => request(`/admin/users/${id}/role`, { method: 'PUT', body: { role } }),
       updateUserStatus: (id, isActive) => request(`/admin/users/${id}/status`, { method: 'PUT', body: { isActive } }),
       deleteUser: (id) => request(`/admin/users/${id}`, { method: 'DELETE' }),
-      getAllDocuments: () => request('/admin/documents'),
+      getAllDocuments: (params) => request('/admin/documents', { params }),
+      deleteDocument: (id) => request(`/admin/documents/${id}`, { method: 'DELETE' }),
+      uploadDocument: (formData) => request('/admin/documents/upload', { method: 'POST', body: formData, isForm: true }),
       rebuildIndex: () => request('/admin/rebuild-index', { method: 'POST' }),
       getSettings: () => request('/admin/settings'),
       updateSettings: (settings) => request('/admin/settings', { method: 'PUT', body: settings }),
       getLogs: (params) => request('/admin/logs', { params })
     },
 
-    // ---- System health (server.js — public, NOT under /api/v1) ----
+    // ---- System health ----
     health: () => fetch(API_BASE.replace(/\/api\/v1$/, '/health')).then((r) => r.json()),
 
-    session: { getToken, setSession, clearSession, getCurrentUser }
+    // ---- Session management ----
+    session: { 
+      getToken, 
+      setSession, 
+      clearSession, 
+      getCurrentUser 
+    }
   };
 
   window.Api = Api;

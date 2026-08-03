@@ -20,15 +20,10 @@
       el('div', { class: 'topnav__left' }, [
         el('button', { type: 'button', class: 'topnav__mobile-toggle', 'aria-label': 'Open menu', onClick: () => window.Sidebar.toggleMobileNav() }, [
           el('i', { class: 'fa-solid fa-bars' })
-        ]),
-        el('div', { class: 'topnav__search' }, [
-          el('i', { class: 'fa-solid fa-magnifying-glass' }),
-          el('input', { type: 'search', id: 'global-search', placeholder: 'Search Acts, sections, conversations…', autocomplete: 'off' }),
-          el('kbd', {}, ['/'])
         ])
       ]),
       el('div', { class: 'topnav__right' }, [
-        el('button', { type: 'button', class: 'theme-toggle', 'aria-label': 'Toggle dark mode' }, [
+        el('button', { type: 'button', class: 'theme-toggle', 'aria-label': 'Toggle dark mode', id: 'theme-toggle-btn' }, [
           el('i', { class: 'fa-solid fa-moon' }),
           el('i', { class: 'fa-solid fa-sun' })
         ]),
@@ -40,6 +35,60 @@
 
     root.innerHTML = '';
     root.appendChild(topnav);
+
+    // Bind theme toggle after rendering
+    bindThemeToggle();
+  }
+
+  /**
+   * Bind theme toggle functionality
+   */
+  function bindThemeToggle() {
+    const themeBtn = qs('#theme-toggle-btn');
+    if (!themeBtn) return;
+
+    // Remove any existing listeners by cloning and replacing
+    const newBtn = themeBtn.cloneNode(true);
+    themeBtn.parentNode.replaceChild(newBtn, themeBtn);
+
+    // Add click listener
+    newBtn.addEventListener('click', function() {
+      // Get current theme
+      const currentTheme = document.documentElement.getAttribute('data-theme') || 'light';
+      const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+      
+      // Apply theme
+      document.documentElement.setAttribute('data-theme', newTheme);
+      localStorage.setItem('cla_theme', newTheme);
+      
+      // Update button icons
+      updateThemeIcons(newBtn, newTheme);
+      
+      // Dispatch event for charts and other components
+      window.dispatchEvent(new CustomEvent('themechange', { detail: { theme: newTheme } }));
+    });
+
+    // Set initial icon state
+    const currentTheme = document.documentElement.getAttribute('data-theme') || 
+                         localStorage.getItem('cla_theme') || 
+                         'light';
+    updateThemeIcons(newBtn, currentTheme);
+  }
+
+  /**
+   * Update theme toggle button icons
+   */
+  function updateThemeIcons(btn, theme) {
+    const icons = btn.querySelectorAll('i');
+    if (icons.length >= 2) {
+      if (theme === 'dark') {
+        icons[0].style.display = 'none';  // moon
+        icons[1].style.display = 'inline-block'; // sun
+      } else {
+        icons[0].style.display = 'inline-block'; // moon
+        icons[1].style.display = 'none';  // sun
+      }
+    }
   }
 
   function buildNotifDropdown() {
@@ -90,13 +139,6 @@
     bindDropdown('#profile-trigger', '#profile-panel');
 
     qs('#logout-btn')?.addEventListener('click', () => window.Auth.handleLogout());
-
-    document.addEventListener('keydown', (e) => {
-      if (e.key === '/' && document.activeElement.tagName !== 'INPUT' && document.activeElement.tagName !== 'TEXTAREA') {
-        e.preventDefault();
-        qs('#global-search')?.focus();
-      }
-    });
   }
 
   function bindDropdown(triggerSelector, panelSelector) {
@@ -104,7 +146,11 @@
     const panel = qs(panelSelector);
     if (!trigger || !panel) return;
 
-    trigger.addEventListener('click', (e) => {
+    // Remove any existing listeners by cloning and replacing
+    const newTrigger = trigger.cloneNode(true);
+    trigger.parentNode.replaceChild(newTrigger, trigger);
+
+    newTrigger.addEventListener('click', (e) => {
       e.stopPropagation();
       const willOpen = !panel.classList.contains('is-open');
       window.Utils.qsa('.dropdown__panel').forEach((p) => p.classList.remove('is-open'));

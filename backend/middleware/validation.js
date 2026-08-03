@@ -122,6 +122,189 @@ const validators = {
     body('documentIds.*')
       .optional()
       .isMongoId().withMessage('Invalid document ID format')
+  ],
+
+  // Admin validation
+  updateUserRole: [
+    body('role')
+      .notEmpty().withMessage('Role is required')
+      .isIn(['user', 'moderator', 'admin']).withMessage('Invalid role')
+  ],
+
+  updateUserStatus: [
+    body('isActive')
+      .notEmpty().withMessage('isActive is required')
+      .isBoolean().withMessage('isActive must be a boolean')
+  ],
+
+  // Compliance validation
+  generateCompliance: [
+    body('organizationType')
+      .trim()
+      .notEmpty().withMessage('Organization type is required'),
+    
+    body('organizationName')
+      .trim()
+      .notEmpty().withMessage('Organization name is required')
+      .isLength({ min: 2, max: 100 }).withMessage('Organization name must be between 2 and 100 characters'),
+    
+    body('industry')
+      .optional()
+      .trim()
+      .isLength({ max: 100 }).withMessage('Industry cannot exceed 100 characters'),
+    
+    body('employeeCount')
+      .optional()
+      .isInt({ min: 1 }).withMessage('Employee count must be a positive integer')
+  ],
+
+  addComplianceItem: [
+    body('description')
+      .trim()
+      .notEmpty().withMessage('Item description is required')
+      .isLength({ min: 3, max: 500 }).withMessage('Description must be between 3 and 500 characters'),
+    
+    body('category')
+      .optional()
+      .trim()
+      .isLength({ max: 100 }).withMessage('Category cannot exceed 100 characters'),
+    
+    body('priority')
+      .optional()
+      .isIn(['low', 'medium', 'high', 'critical']).withMessage('Invalid priority'),
+    
+    body('legalReference')
+      .optional()
+      .trim()
+      .isLength({ max: 200 }).withMessage('Legal reference cannot exceed 200 characters')
+  ],
+
+  // Policy validation
+  generatePolicy: [
+    body('type')
+      .trim()
+      .notEmpty().withMessage('Policy type is required'),
+    
+    body('organizationName')
+      .trim()
+      .notEmpty().withMessage('Organization name is required')
+      .isLength({ min: 2, max: 100 }).withMessage('Organization name must be between 2 and 100 characters'),
+    
+    body('title')
+      .optional()
+      .trim()
+      .isLength({ max: 200 }).withMessage('Title cannot exceed 200 characters')
+  ],
+
+  // Bookmark validation (express-validator format)
+  createBookmark: [
+    body('title')
+      .trim()
+      .notEmpty().withMessage('Title is required')
+      .isLength({ min: 1, max: 200 }).withMessage('Title must be between 1 and 200 characters'),
+    
+    body('content')
+      .trim()
+      .notEmpty().withMessage('Content is required'),
+    
+    body('type')
+      .optional()
+      .isIn(['chat_message', 'document', 'case_law', 'section', 'custom']).withMessage('Invalid bookmark type'),
+    
+    body('chatId')
+      .optional()
+      .isMongoId().withMessage('Invalid chat ID format'),
+    
+    body('messageIndex')
+      .optional()
+      .isInt({ min: 0 }).withMessage('Message index must be a positive integer'),
+    
+    body('actName')
+      .optional()
+      .trim()
+      .isLength({ max: 100 }).withMessage('Act name cannot exceed 100 characters'),
+    
+    body('section')
+      .optional()
+      .trim()
+      .isLength({ max: 50 }).withMessage('Section cannot exceed 50 characters'),
+    
+    body('tags')
+      .optional()
+      .isArray().withMessage('Tags must be an array'),
+    
+    body('tags.*')
+      .optional()
+      .trim()
+      .isLength({ max: 30 }).withMessage('Tag cannot exceed 30 characters'),
+    
+    body('notes')
+      .optional()
+      .trim()
+      .isLength({ max: 500 }).withMessage('Notes cannot exceed 500 characters')
+  ],
+
+  updateBookmark: [
+    body('title')
+      .optional()
+      .trim()
+      .isLength({ min: 1, max: 200 }).withMessage('Title must be between 1 and 200 characters'),
+    
+    body('content')
+      .optional()
+      .trim(),
+    
+    body('notes')
+      .optional()
+      .trim()
+      .isLength({ max: 500 }).withMessage('Notes cannot exceed 500 characters'),
+    
+    body('tags')
+      .optional()
+      .isArray().withMessage('Tags must be an array'),
+    
+    body('tags.*')
+      .optional()
+      .trim()
+      .isLength({ max: 30 }).withMessage('Tag cannot exceed 30 characters'),
+    
+    body('actName')
+      .optional()
+      .trim()
+      .isLength({ max: 100 }).withMessage('Act name cannot exceed 100 characters'),
+    
+    body('section')
+      .optional()
+      .trim()
+      .isLength({ max: 50 }).withMessage('Section cannot exceed 50 characters')
+  ],
+
+  // Toggle bookmark validation
+  toggleBookmark: [
+    body('chatId')
+      .notEmpty().withMessage('chatId is required')
+      .isMongoId().withMessage('Invalid chat ID format'),
+    
+    body('messageIndex')
+      .notEmpty().withMessage('messageIndex is required')
+      .isInt({ min: 0 }).withMessage('Message index must be a positive integer'),
+    
+    body('title')
+      .optional()
+      .trim()
+      .isLength({ max: 200 }).withMessage('Title cannot exceed 200 characters'),
+    
+    body('content')
+      .optional()
+      .trim(),
+    
+    body('actName')
+      .optional()
+      .trim(),
+    
+    body('section')
+      .optional()
+      .trim()
   ]
 };
 

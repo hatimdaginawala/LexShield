@@ -7,18 +7,13 @@
  * Section / Explanation / Legal Excerpt" as plain text per ollamaService's
  * prompt) — rendered as markdown. `citations` is a SEPARATE structured
  * array from retrieval, rendered as expandable cards below the bubble.
- *
- * "Regenerate" has no backend endpoint — it resends the same question as a
- * new message in the same chat (documented assumption).
- * "Bookmark" posts to /bookmarks, currently a stub — appears to succeed but
- * won't persist until bookmarkController is implemented.
  */
 (function () {
   'use strict';
 
   const { qs, qsa, el, escapeHtml, formatDate, debounce, copyToClipboard, downloadBlob } = window.Utils;
 
-  const state = { currentChatId: null, chats: [], isSearching: false, isSending: false };
+  const state = { currentChatId: null, chats: [], isSearching: false, isSending: false, currentMessageIndex: 0 };
 
   async function init() {
     const user = window.Auth.guard();
@@ -270,7 +265,10 @@
       qs('#chat-title-text').textContent = chat.title || 'Untitled conversation';
 
       messagesEl.innerHTML = '';
-      (chat.messages || []).forEach((msg) => renderMessage(msg.role, msg.content, msg.citations));
+      (chat.messages || []).forEach((msg, index) => {
+        state.currentMessageIndex = index;
+        renderMessage(msg.role, msg.content, msg.citations);
+      });
       scrollToBottom();
       renderChatList();
     } catch (err) {
@@ -336,6 +334,28 @@
     return messageEl;
   }
 
+  /**
+   * Generate a bookmark title from content
+   */
+  function generateBookmarkTitle(content, actName) {
+    if (!content) return `Bookmark - ${actName || 'Indian Cyber Law'}`;
+    
+    // Try to extract first sentence
+    const firstSentence = content.split(/[.!?]/)[0] || '';
+    if (firstSentence && firstSentence.length > 10) {
+      return firstSentence.trim().slice(0, 100);
+    }
+    
+    // Try to extract first meaningful line
+    const lines = content.split('\n').filter(line => line.trim().length > 10);
+    if (lines.length > 0) {
+      return lines[0].trim().slice(0, 100);
+    }
+    
+    // Fallback
+    return `Bookmark - ${actName || 'Indian Cyber Law'}`;
+  }
+
   function buildMessageActions(content, citations) {
     const copyBtn = el('button', { type: 'button', class: 'message-actions__btn', title: 'Copy' }, [el('i', { class: 'fa-regular fa-copy' })]);
     copyBtn.addEventListener('click', async () => {
@@ -345,13 +365,65 @@
 
     const bookmarkBtn = el('button', { type: 'button', class: 'message-actions__btn', title: 'Bookmark this answer' }, [el('i', { class: 'fa-regular fa-bookmark' })]);
     bookmarkBtn.addEventListener('click', async () => {
+      bookmarkBtn.disabled = true;
+      
       try {
-        await window.Api.bookmarks.create({ type: 'chat_message', chatId: state.currentChatId, content, citations: citations || [] });
-        bookmarkBtn.classList.add('is-bookmarked');
-        bookmarkBtn.querySelector('i').className = 'fa-solid fa-bookmark';
-        window.Toast.success('Bookmarked');
+        let actName = 'Indian Cyber Law';
+        let section = '';
+        
+        if (citations && citations.length > 0) {
+          const firstCitation = citations[0];
+          if (firstCitation.actName) actName = firstCitation.actName;
+          if (firstCitation.section) section = firstCitation.section;
+        }
+        
+        const title = generateBookmarkTitle(content, actName);
+        state.currentMessageIndex = (state.currentMessageIndex || 0) + 1;
+        
+        const payload = {
+          type: 'chat_message',
+          chatId: state.currentChatId,
+          messageIndex: state.currentMessageIndex,
+          title: title,
+          content: content,
+          actName: actName,
+          section: section,
+          citations: citations || [],
+          tags: ['chat', 'ai-response']
+        };
+        
+        // Use toggle endpoint if available, otherwise use create
+        if (window.Api.bookmarks.toggle) {
+          const result = await window.Api.bookmarks.toggle({
+            chatId: state.currentChatId,
+            messageIndex: state.currentMessageIndex,
+            type: 'chat_message',
+            title: title,
+            content: content,
+            actName: actName,
+            section: section
+          });
+          
+          if (result.data && result.data.action === 'added') {
+            bookmarkBtn.classList.add('is-bookmarked');
+            bookmarkBtn.querySelector('i').className = 'fa-solid fa-bookmark';
+            window.Toast.success('Bookmarked!');
+          } else {
+            bookmarkBtn.classList.remove('is-bookmarked');
+            bookmarkBtn.querySelector('i').className = 'fa-regular fa-bookmark';
+            window.Toast.info('Bookmark removed');
+          }
+        } else {
+          await window.Api.bookmarks.create(payload);
+          bookmarkBtn.classList.add('is-bookmarked');
+          bookmarkBtn.querySelector('i').className = 'fa-solid fa-bookmark';
+          window.Toast.success('Bookmarked');
+        }
       } catch (err) {
-        window.Toast.error('Could not bookmark', err.message);
+        console.error('Bookmark error:', err);
+        window.Toast.error('Could not bookmark', err.message || 'Please try again');
+      } finally {
+        bookmarkBtn.disabled = false;
       }
     });
 
@@ -390,15 +462,236 @@
     return card;
   }
 
+  // ---------------------------------------------------------------------
+  // Enhanced Markdown Rendering
+  // ---------------------------------------------------------------------
+
+  /**
+   * Enhanced markdown rendering with better formatting for legal content
+   */
   function renderMarkdown(text) {
+    if (!text) return document.createTextNode('');
+    
     const wrapper = document.createElement('div');
+    wrapper.className = 'markdown-content';
+    
     try {
-      const html = window.marked ? window.marked.parse(text || '') : escapeHtml(text || '');
-      wrapper.innerHTML = window.DOMPurify ? DOMPurify.sanitize(html) : html;
+      // Clean up the text first
+      let cleanedText = text;
+      
+      // Fix common formatting issues
+      cleanedText = cleanedText
+        // Ensure proper spacing after headers
+        .replace(/\*\*(Applicable Act|Applicable Section|Explanation|Legal Excerpt|Source Document|Confidence Score):/g, '\n\n**$1:**')
+        // Clean up multiple newlines
+        .replace(/\n{3,}/g, '\n\n')
+        // Ensure proper list formatting
+        .replace(/^(\d+)\.\s*/gm, '\n$1. ')
+        // Fix citation references
+        .replace(/\[(\d+)\]/g, '[$1]')
+        // Clean up extra spaces
+        .replace(/[ \t]+/g, ' ');
+      
+      // Parse markdown if available
+      let html = cleanedText;
+      if (window.marked) {
+        // Configure marked for better output
+        const renderer = new marked.Renderer();
+        
+        // Custom heading rendering
+        renderer.heading = function(text, level) {
+          const className = `markdown-h${level}`;
+          return `<h${level} class="${className}">${text}</h${level}>`;
+        };
+        
+        // Custom paragraph rendering with better spacing
+        renderer.paragraph = function(text) {
+          // Check if this looks like a legal excerpt (contains quotes)
+          if (text.includes('"') && text.length > 80) {
+            return `<blockquote class="markdown-blockquote">${text}</blockquote>`;
+          }
+          return `<p class="markdown-p">${text}</p>`;
+        };
+        
+        // Custom list rendering
+        renderer.list = function(body, ordered, start) {
+          const type = ordered ? 'ol' : 'ul';
+          const attrs = ordered && start !== 1 ? ` start="${start}"` : '';
+          return `<${type}${attrs} class="markdown-list">${body}</${type}>`;
+        };
+        
+        // Custom list item rendering
+        renderer.listitem = function(text) {
+          return `<li class="markdown-li">${text}</li>`;
+        };
+        
+        // Custom code block rendering
+        renderer.code = function(code, language) {
+          return `<pre class="markdown-pre"><code class="language-${language || 'text'}">${escapeHtml(code)}</code></pre>`;
+        };
+        
+        // Custom blockquote rendering
+        renderer.blockquote = function(quote) {
+          return `<blockquote class="markdown-blockquote">${quote}</blockquote>`;
+        };
+        
+        // Custom table rendering
+        renderer.table = function(header, body) {
+          return `<table class="markdown-table"><thead>${header}</thead><tbody>${body}</tbody></table>`;
+        };
+        
+        marked.setOptions({
+          renderer: renderer,
+          breaks: true,
+          gfm: true,
+          headerIds: false,
+          mangle: false
+        });
+        
+        html = marked.parse(cleanedText);
+      } else {
+        // Fallback: simple formatting
+        html = cleanedText
+          .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+          .replace(/\n/g, '<br>')
+          .replace(/\b(Applicable Act|Applicable Section|Explanation|Legal Excerpt|Source Document|Confidence Score):/g, '<strong>$1:</strong>');
+      }
+      
+      // Sanitize
+      if (window.DOMPurify) {
+        wrapper.innerHTML = DOMPurify.sanitize(html, {
+          ADD_ATTR: ['target'],
+          FORBID_TAGS: ['script', 'style']
+        });
+      } else {
+        wrapper.innerHTML = html;
+      }
+      
+      // Enhance content structure for better visual hierarchy
+      enhanceContentStructure(wrapper);
+      
     } catch (e) {
+      console.error('Markdown render error:', e);
       wrapper.textContent = text || '';
     }
+    
     return wrapper;
+  }
+
+  /**
+   * Enhance content structure for better readability
+   */
+  function enhanceContentStructure(wrapper) {
+    // Style section headers
+    const headers = wrapper.querySelectorAll('h1, h2, h3, strong');
+    headers.forEach(el => {
+      const text = el.textContent;
+      
+      if (text.includes('Applicable Act')) {
+        el.style.color = 'var(--color-accent)';
+        el.style.fontSize = '1.1em';
+        el.style.display = 'block';
+        el.style.marginTop = '12px';
+        el.style.marginBottom = '2px';
+        el.style.fontWeight = '600';
+        el.style.borderBottom = '1px solid var(--color-accent-soft)';
+        el.style.paddingBottom = '4px';
+      }
+      if (text.includes('Applicable Section')) {
+        el.style.color = 'var(--color-primary)';
+        el.style.display = 'block';
+        el.style.marginTop = '8px';
+        el.style.marginBottom = '2px';
+        el.style.fontWeight = '600';
+        el.style.fontSize = '1em';
+      }
+      if (text.includes('Explanation')) {
+        el.style.color = 'var(--color-text-primary)';
+        el.style.display = 'block';
+        el.style.marginTop = '12px';
+        el.style.marginBottom = '2px';
+        el.style.fontWeight = '600';
+        el.style.fontSize = '1em';
+      }
+      if (text.includes('Legal Excerpt')) {
+        el.style.color = 'var(--color-text-secondary)';
+        el.style.display = 'block';
+        el.style.marginTop = '10px';
+        el.style.marginBottom = '2px';
+        el.style.fontWeight = '600';
+        el.style.fontSize = '0.95em';
+      }
+      if (text.includes('Source Document')) {
+        el.style.color = 'var(--color-text-tertiary)';
+        el.style.display = 'block';
+        el.style.marginTop = '8px';
+        el.style.marginBottom = '2px';
+        el.style.fontWeight = '500';
+        el.style.fontSize = '0.9em';
+        el.style.fontStyle = 'italic';
+      }
+      if (text.includes('Confidence Score')) {
+        el.style.color = 'var(--color-success)';
+        el.style.display = 'block';
+        el.style.marginTop = '8px';
+        el.style.marginBottom = '2px';
+        el.style.fontWeight = '500';
+        el.style.fontSize = '0.9em';
+      }
+    });
+
+    // Style paragraphs
+    const paragraphs = wrapper.querySelectorAll('p');
+    paragraphs.forEach(p => {
+      const text = p.textContent;
+      // Check if this is a legal excerpt (quoted text)
+      if (text.includes('"') && text.length > 80) {
+        p.style.padding = '10px 14px';
+        p.style.background = 'var(--color-bg)';
+        p.style.borderLeft = '3px solid var(--color-accent)';
+        p.style.borderRadius = '4px';
+        p.style.margin = '6px 0';
+        p.style.fontStyle = 'italic';
+        p.style.color = 'var(--color-text-secondary)';
+      }
+    });
+
+    // Style blockquotes
+    const blockquotes = wrapper.querySelectorAll('blockquote');
+    blockquotes.forEach(bq => {
+      bq.style.borderLeft = '3px solid var(--color-accent)';
+      bq.style.padding = '8px 14px';
+      bq.style.margin = '8px 0';
+      bq.style.background = 'var(--color-bg)';
+      bq.style.borderRadius = '4px';
+      bq.style.color = 'var(--color-text-secondary)';
+      bq.style.fontStyle = 'italic';
+    });
+
+    // Style lists
+    const lists = wrapper.querySelectorAll('ul, ol');
+    lists.forEach(list => {
+      list.style.paddingLeft = '24px';
+      list.style.margin = '6px 0';
+      list.style.color = 'var(--color-text-secondary)';
+    });
+
+    // Style list items
+    const listItems = wrapper.querySelectorAll('li');
+    listItems.forEach(item => {
+      item.style.marginBottom = '2px';
+    });
+
+    // Style code blocks
+    const codeBlocks = wrapper.querySelectorAll('pre');
+    codeBlocks.forEach(pre => {
+      pre.style.background = 'var(--color-bg)';
+      pre.style.padding = '10px 14px';
+      pre.style.borderRadius = '6px';
+      pre.style.overflowX = 'auto';
+      pre.style.margin = '6px 0';
+      pre.style.fontSize = '13px';
+    });
   }
 
   function scrollToBottom() {
@@ -462,6 +755,7 @@
       const data = result.data;
 
       typingEl.remove();
+      state.currentMessageIndex = (state.currentMessageIndex || 0) + 1;
       renderMessage('assistant', data.message?.content || '', data.citations || []);
       qs('#chat-title-text').textContent = data.chat?.title || qs('#chat-title-text').textContent;
       scrollToBottom();

@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Settings · LexShield AI</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.css">
+
+<link rel="stylesheet" href="css/variables.css">
+<link rel="stylesheet" href="css/reset.css">
+<link rel="stylesheet" href="css/layout.css">
+<link rel="stylesheet" href="css/sidebar.css">
+<link rel="stylesheet" href="css/navbar.css">
+<link rel="stylesheet" href="css/buttons.css">
+<link rel="stylesheet" href="css/forms.css">
+<link rel="stylesheet" href="css/cards.css">
+<link rel="stylesheet" href="css/modals.css">
+<link rel="stylesheet" href="css/utilities.css">
+<link rel="stylesheet" href="css/responsive.css">
+<link rel="stylesheet" href="css/dark-mode.css">
+
+<script>window.APP_CONFIG = { apiBaseUrl: 'http://localhost:5000/api/v1' };</script>
+<script src="js/theme.js"></script>
+</head>
+<body>
+
+<div class="app-shell">
+  <div id="sidebar-root" class="app-sidebar"></div>
+  <div id="topnav-root" class="app-topnav"></div>
+
+  <main class="app-main">
+    <div class="page-container">
+      <div class="page-header">
+        <div>
+          <div class="page-header__eyebrow">Account</div>
+          <h1 class="page-header__title">Settings</h1>
+          <p class="page-header__subtitle">Customize your experience and application preferences.</p>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2">
+        <!-- Appearance -->
+        <div class="card" style="grid-column: span 2;">
+          <h3 class="mb-4">Appearance</h3>
+          <form id="appearance-form">
+            <div class="form-group">
+              <label class="form-label">Theme</label>
+              <div class="flex gap-4">
+                <label class="check-row">
+                  <input type="radio" name="theme" value="light">
+                  <span><i class="fa-regular fa-sun"></i> Light</span>
+                </label>
+                <label class="check-row">
+                  <input type="radio" name="theme" value="dark">
+                  <span><i class="fa-regular fa-moon"></i> Dark</span>
+                </label>
+                <label class="check-row">
+                  <input type="radio" name="theme" value="system">
+                  <span><i class="fa-regular fa-desktop"></i> System</span>
+                </label>
+              </div>
+            </div>
+            <div class="flex gap-3 mt-2">
+              <button type="submit" id="appearance-save-btn" class="btn btn--primary">
+                <span class="btn__spinner"></span>
+                Save Appearance
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <!-- Notifications -->
+        <div class="card" style="grid-column: span 2;">
+          <h3 class="mb-4">Notifications</h3>
+          <form id="notifications-form">
+            <div class="form-group">
+              <label class="check-row">
+                <input type="checkbox" name="emailNotifications" value="true">
+                <span>Email notifications</span>
+              </label>
+              <div class="text-xs text-secondary mt-1">Receive updates about your conversations and activity via email.</div>
+            </div>
+            <div class="form-group">
+              <label class="check-row">
+                <input type="checkbox" name="chatNotifications" value="true">
+                <span>In-app notifications</span>
+              </label>
+              <div class="text-xs text-secondary mt-1">Show notifications within the application.</div>
+            </div>
+            <div class="form-group" style="margin-bottom:0;">
+              <label class="check-row">
+                <input type="checkbox" name="marketingNotifications" value="true">
+                <span>Product updates and tips</span>
+              </label>
+              <div class="text-xs text-secondary mt-1">Occasional emails about new features and legal updates.</div>
+            </div>
+            <div class="flex gap-3 mt-4">
+              <button type="submit" id="notifications-save-btn" class="btn btn--primary">
+                <span class="btn__spinner"></span>
+                Save Preferences
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <!-- Language -->
+        <div class="card" style="grid-column: span 2;">
+          <h3 class="mb-4">Language</h3>
+          <div class="form-group" style="margin-bottom:0;">
+            <label class="form-label" for="language-select">Interface Language</label>
+            <div class="select-wrap" style="max-width:260px;">
+              <select id="language-select" class="form-control">
+                <option value="en">English</option>
+                <option value="hi">Hindi</option>
+              </select>
+            </div>
+            <div class="text-xs text-secondary mt-2">The knowledge base is currently available in English. Hindi support is coming soon.</div>
+          </div>
+        </div>
+
+        <!-- Danger Zone -->
+        <div class="card" style="grid-column: span 2; border-color: var(--color-danger);">
+          <h3 class="mb-4" style="color:var(--color-danger);">Danger Zone</h3>
+          <div class="flex gap-3">
+            <button type="button" id="clear-data-btn" class="btn btn--danger"><i class="fa-solid fa-trash"></i> Clear All Data</button>
+            <button type="button" id="delete-account-btn" class="btn btn--danger-outline"><i class="fa-solid fa-user-xmark"></i> Delete Account</button>
+          </div>
+          <p class="text-xs text-secondary mt-3">These actions are permanent and cannot be undone.</p>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script src="js/utils.js"></script>
+<script src="js/validators.js"></script>
+<script src="js/api.js"></script>
+<script src="js/notifications.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<script src="js/auth.js"></script>
+<script src="js/sidebar.js"></script>
+<script src="js/navbar.js"></script>
+<script src="js/settings.js"></script>
+</body>
+</html>
