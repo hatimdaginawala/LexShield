@@ -23,10 +23,10 @@ client = chromadb.Client(settings)
 # Get or create collection
 try:
     collection = client.get_collection("cyberlaw")
-    print(f"✅ Collection 'cyberlaw' loaded: {collection.count()} documents")
+    print(f" Collection 'cyberlaw' loaded: {collection.count()} documents")
 except:
     collection = client.create_collection("cyberlaw")
-    print("✅ Collection 'cyberlaw' created")
+    print(" Collection 'cyberlaw' created")
 
 @app.route('/api/v1/heartbeat', methods=['GET'])
 def heartbeat():
@@ -98,9 +98,9 @@ if __name__ == "__main__":
     print("\n" + "="*50)
     print("  ChromaDB Server Starting...")
     print("="*50)
-    print(f"  📁 Data: ./chroma_data")
-    print(f"  🔗 URL: http://localhost:8001")
-    print(f"  📚 Collection: {collection.name}")
+    print(f"  Data: ./chroma_data")
+    print(f"  URL: http://localhost:8001")
+    print(f"  Collection: {collection.name}")
     print("="*50 + "\n")
     
     app.run(host="127.0.0.1", port=8001, debug=False)

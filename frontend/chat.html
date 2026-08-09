@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.css">
 
@@ -32,14 +32,8 @@
   <div id="sidebar-root" class="app-sidebar"></div>
   <div id="topnav-root" class="app-topnav"></div>
 
-  <main class="app-main">
-    <div class="page-container">
-      <div class="page-header mb-4">
-        <div>
-          <div class="page-header__eyebrow">Workspace</div>
-          <h1 class="page-header__title">AI Chat</h1>
-        </div>
-      </div>
+  <main class="app-main" style="padding-bottom: var(--space-6);">
+    <div class="page-container" style="height: 100%;">
 
       <div class="chat-layout">
         <aside class="chat-list-panel">
@@ -67,7 +61,7 @@
               <button type="button" id="chat-export-btn" class="btn btn--outline btn--sm">
                 <i class="fa-solid fa-download"></i> Export
               </button>
-              <button type="button" id="chat-delete-btn" class="btn btn--danger-outline btn--sm">
+              <button type="button" id="chat-delete-btn" class="btn btn--danger-outline btn--icon btn--sm">
                 <i class="fa-solid fa-trash"></i>
               </button>
             </div>
@@ -86,10 +80,11 @@
                 </button>
               </div>
             </form>
-            <div class="chat-composer__hint">Press Enter to send, Shift+Enter for a new line. Answers are educational, not legal advice.</div>
+            <div class="chat-composer__hint">Press Enter to send, Shift+Enter for a new line · Answers are educational, not legal advice</div>
           </div>
         </section>
       </div>
+
     </div>
   </main>
 </div>

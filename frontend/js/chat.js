@@ -1,19 +1,23 @@
 /**
  * chat.js
- * Real flow (confirmed against chatController/chatService/questionService):
+ * Real flow (chatController/chatService/questionService):
  *   No existing chat -> POST /chats, then POST /chats/:id/messages
  *   Existing chat     -> POST /chats/:id/messages directly
- * message.content is the RAW LLM text (already contains "Applicable Act /
- * Section / Explanation / Legal Excerpt" as plain text per ollamaService's
- * prompt) — rendered as markdown. `citations` is a SEPARATE structured
- * array from retrieval, rendered as expandable cards below the bubble.
+ *
+ * message.content is the RAW LLM text. When it follows the structured
+ * "Applicable Act / Applicable Section / Explanation / Legal Excerpt /
+ * Source Document / Confidence Score" format from ollamaService's prompt,
+ * parseStructuredAnswer() extracts it into real fields and renderAnswerCard()
+ * renders a proper component — not styled markdown text. Anything that
+ * doesn't match the pattern (follow-ups, casual replies) falls back to
+ * normal markdown rendering.
  */
 (function () {
   'use strict';
 
   const { qs, qsa, el, escapeHtml, formatDate, debounce, copyToClipboard, downloadBlob } = window.Utils;
 
-  const state = { currentChatId: null, chats: [], isSearching: false, isSending: false, currentMessageIndex: 0 };
+  const state = { currentChatId: null, chats: [], isSearching: false, isSending: false, messageCounter: 0 };
 
   async function init() {
     const user = window.Auth.guard();
@@ -98,10 +102,7 @@
 
       const menuBtn = item.querySelector('.chat-list-item__menu-btn');
       if (menuBtn) {
-        menuBtn.addEventListener('click', (e) => {
-          e.stopPropagation();
-          openChatMenu(menuBtn, chat);
-        });
+        menuBtn.addEventListener('click', (e) => { e.stopPropagation(); openChatMenu(menuBtn, chat); });
       }
 
       listEl.appendChild(item);
@@ -164,12 +165,8 @@
   async function renameChat(id, currentTitle) {
     if (!window.Swal) return;
     const { value: title } = await Swal.fire({
-      title: 'Rename conversation',
-      input: 'text',
-      inputValue: currentTitle,
-      showCancelButton: true,
-      confirmButtonText: 'Save',
-      confirmButtonColor: '#0F766E'
+      title: 'Rename conversation', input: 'text', inputValue: currentTitle,
+      showCancelButton: true, confirmButtonText: 'Save', confirmButtonColor: '#C96A43'
     });
     if (!title || !title.trim() || title === currentTitle) return;
     await updateChatTitle(id, title.trim());
@@ -181,9 +178,7 @@
       window.Toast.success('Conversation renamed');
       if (id === state.currentChatId) qs('#chat-title-text').textContent = title;
       await loadChatList();
-    } catch (err) {
-      window.Toast.error('Could not rename', err.message);
-    }
+    } catch (err) { window.Toast.error('Could not rename', err.message); }
   }
 
   async function togglePin(id) {
@@ -201,9 +196,7 @@
         history.pushState({}, '', 'chat.html');
         renderWelcome();
       }
-    } catch (err) {
-      window.Toast.error('Could not archive', err.message);
-    }
+    } catch (err) { window.Toast.error('Could not archive', err.message); }
   }
 
   async function exportChat(id) {
@@ -214,19 +207,14 @@
       const filename = match ? match[1] : `conversation_${id}.md`;
       const text = await response.text();
       downloadBlob(text, filename, 'text/markdown');
-    } catch (err) {
-      window.Toast.error('Export failed', err.message);
-    }
+    } catch (err) { window.Toast.error('Export failed', err.message); }
   }
 
   async function deleteChat(id) {
     const confirmed = await window.confirmAction({
-      title: 'Delete this conversation?',
-      text: 'This will permanently remove the conversation and its messages.',
-      confirmText: 'Delete'
+      title: 'Delete this conversation?', text: 'This will permanently remove the conversation and its messages.', confirmText: 'Delete'
     });
     if (!confirmed) return;
-
     try {
       await window.Api.chats.delete(id);
       window.Toast.success('Conversation deleted');
@@ -236,9 +224,7 @@
         renderWelcome();
       }
       await loadChatList();
-    } catch (err) {
-      window.Toast.error('Could not delete', err.message);
-    }
+    } catch (err) { window.Toast.error('Could not delete', err.message); }
   }
 
   // ---------------------------------------------------------------------
@@ -265,10 +251,7 @@
       qs('#chat-title-text').textContent = chat.title || 'Untitled conversation';
 
       messagesEl.innerHTML = '';
-      (chat.messages || []).forEach((msg, index) => {
-        state.currentMessageIndex = index;
-        renderMessage(msg.role, msg.content, msg.citations);
-      });
+      (chat.messages || []).forEach((msg) => renderMessage(msg.role, msg.content, msg.citations));
       scrollToBottom();
       renderChatList();
     } catch (err) {
@@ -313,7 +296,9 @@
     const messagesEl = qs('#chat-messages');
     if (messagesEl.querySelector('.chat-thread__welcome')) messagesEl.innerHTML = '';
 
-    const bubbleChildren = [renderMarkdown(content)];
+    const structured = role === 'assistant' ? parseStructuredAnswer(content) : null;
+    const bubbleChildren = [structured ? renderAnswerCard(structured) : renderMarkdown(content)];
+
     if (role === 'assistant' && citations && citations.length > 0) bubbleChildren.push(renderCitationList(citations));
     if (role === 'assistant') {
       bubbleChildren.push(el('div', { class: 'message__disclaimer' }, [
@@ -334,26 +319,68 @@
     return messageEl;
   }
 
-  /**
-   * Generate a bookmark title from content
-   */
-  function generateBookmarkTitle(content, actName) {
-    if (!content) return `Bookmark - ${actName || 'Indian Cyber Law'}`;
-    
-    // Try to extract first sentence
-    const firstSentence = content.split(/[.!?]/)[0] || '';
-    if (firstSentence && firstSentence.length > 10) {
-      return firstSentence.trim().slice(0, 100);
+  // ---------------------------------------------------------------------
+  // Structured answer parsing — turns the raw LLM text (which follows
+  // ollamaService's "Applicable Act / Applicable Section / Explanation /
+  // Legal Excerpt / Source Document / Confidence Score" prompt format)
+  // into real fields, instead of relying on styled markdown text matching.
+  // ---------------------------------------------------------------------
+
+  const FIELD_PATTERN = /(Applicable Act|Applicable Section|Explanation|Legal Excerpt|Source Document|Confidence Score)\s*:\s*/gi;
+
+  function parseStructuredAnswer(text) {
+    if (!text) return null;
+    const matches = [...text.matchAll(FIELD_PATTERN)];
+    if (matches.length < 3) return null; // not enough structure to justify the card layout
+
+    const fields = {};
+    for (let i = 0; i < matches.length; i++) {
+      const key = matches[i][1].toLowerCase().replace(/\s+/g, '_');
+      const start = matches[i].index + matches[i][0].length;
+      const end = i + 1 < matches.length ? matches[i + 1].index : text.length;
+      fields[key] = text.slice(start, end).trim().replace(/^["']|["']$/g, '');
     }
-    
-    // Try to extract first meaningful line
-    const lines = content.split('\n').filter(line => line.trim().length > 10);
-    if (lines.length > 0) {
-      return lines[0].trim().slice(0, 100);
+
+    if (!fields.explanation && !fields.legal_excerpt) return null;
+
+    let confidence = null;
+    if (fields.confidence_score) {
+      const num = parseFloat(fields.confidence_score);
+      if (!Number.isNaN(num)) confidence = num > 1 ? num / 100 : num;
     }
-    
-    // Fallback
-    return `Bookmark - ${actName || 'Indian Cyber Law'}`;
+
+    return {
+      actName: fields.applicable_act || '',
+      section: fields.applicable_section || '',
+      explanation: fields.explanation || '',
+      legalExcerpt: fields.legal_excerpt || '',
+      sourceDocument: fields.source_document || '',
+      confidence
+    };
+  }
+
+  function renderAnswerCard(a) {
+    const confidenceClass = a.confidence === null ? null
+      : a.confidence >= 0.75 ? 'high' : a.confidence >= 0.45 ? 'medium' : 'low';
+
+    return el('div', { class: 'answer-card' }, [
+      el('div', { class: 'answer-card__ref-row' }, [
+        a.actName ? el('span', { class: 'answer-card__act-badge' }, [el('i', { class: 'fa-solid fa-gavel' }), a.actName]) : null,
+        a.section ? el('span', { class: 'answer-card__section-badge' }, [`Sec. ${a.section}`]) : null,
+        confidenceClass ? el('span', { class: `answer-card__confidence answer-card__confidence--${confidenceClass}` }, [
+          el('i', { class: 'fa-solid fa-circle-check' }), `${Math.round(a.confidence * 100)}% confidence`
+        ]) : null
+      ].filter(Boolean)),
+
+      a.explanation ? el('div', { class: 'answer-card__explanation' }, [a.explanation]) : null,
+
+      a.legalExcerpt ? el('div', {}, [
+        el('div', { class: 'answer-card__excerpt-label' }, ['Legal excerpt']),
+        el('div', { class: 'answer-card__excerpt' }, [`"${a.legalExcerpt.replace(/^"|"$/g, '')}"`])
+      ]) : null,
+
+      a.sourceDocument ? el('div', { class: 'answer-card__source' }, [el('i', { class: 'fa-regular fa-file-lines' }), a.sourceDocument]) : null
+    ].filter(Boolean));
   }
 
   function buildMessageActions(content, citations) {
@@ -366,68 +393,36 @@
     const bookmarkBtn = el('button', { type: 'button', class: 'message-actions__btn', title: 'Bookmark this answer' }, [el('i', { class: 'fa-regular fa-bookmark' })]);
     bookmarkBtn.addEventListener('click', async () => {
       bookmarkBtn.disabled = true;
-      
       try {
-        let actName = 'Indian Cyber Law';
-        let section = '';
-        
-        if (citations && citations.length > 0) {
-          const firstCitation = citations[0];
-          if (firstCitation.actName) actName = firstCitation.actName;
-          if (firstCitation.section) section = firstCitation.section;
-        }
-        
-        const title = generateBookmarkTitle(content, actName);
-        state.currentMessageIndex = (state.currentMessageIndex || 0) + 1;
-        
-        const payload = {
+        state.messageCounter += 1;
+        const firstCitation = (citations && citations[0]) || {};
+        await window.Api.bookmarks.create({
           type: 'chat_message',
           chatId: state.currentChatId,
-          messageIndex: state.currentMessageIndex,
-          title: title,
-          content: content,
-          actName: actName,
-          section: section,
-          citations: citations || [],
-          tags: ['chat', 'ai-response']
-        };
-        
-        // Use toggle endpoint if available, otherwise use create
-        if (window.Api.bookmarks.toggle) {
-          const result = await window.Api.bookmarks.toggle({
-            chatId: state.currentChatId,
-            messageIndex: state.currentMessageIndex,
-            type: 'chat_message',
-            title: title,
-            content: content,
-            actName: actName,
-            section: section
-          });
-          
-          if (result.data && result.data.action === 'added') {
-            bookmarkBtn.classList.add('is-bookmarked');
-            bookmarkBtn.querySelector('i').className = 'fa-solid fa-bookmark';
-            window.Toast.success('Bookmarked!');
-          } else {
-            bookmarkBtn.classList.remove('is-bookmarked');
-            bookmarkBtn.querySelector('i').className = 'fa-regular fa-bookmark';
-            window.Toast.info('Bookmark removed');
-          }
-        } else {
-          await window.Api.bookmarks.create(payload);
-          bookmarkBtn.classList.add('is-bookmarked');
-          bookmarkBtn.querySelector('i').className = 'fa-solid fa-bookmark';
-          window.Toast.success('Bookmarked');
-        }
+          messageIndex: state.messageCounter,
+          title: bookmarkTitleFrom(content, firstCitation.actName),
+          content,
+          actName: firstCitation.actName || '',
+          section: firstCitation.section || '',
+          citations: citations || []
+        });
+        bookmarkBtn.classList.add('is-bookmarked');
+        bookmarkBtn.querySelector('i').className = 'fa-solid fa-bookmark';
+        window.Toast.success('Bookmarked');
       } catch (err) {
-        console.error('Bookmark error:', err);
-        window.Toast.error('Could not bookmark', err.message || 'Please try again');
+        window.Toast.error('Could not bookmark', err.message);
       } finally {
         bookmarkBtn.disabled = false;
       }
     });
 
     return el('div', { class: 'message-actions' }, [copyBtn, bookmarkBtn]);
+  }
+
+  function bookmarkTitleFrom(content, actName) {
+    const firstSentence = (content || '').split(/[.!?]/)[0]?.trim();
+    if (firstSentence && firstSentence.length > 8) return firstSentence.slice(0, 100);
+    return `Bookmark — ${actName || 'Indian Cyber Law'}`;
   }
 
   function renderCitationList(citations) {
@@ -462,236 +457,15 @@
     return card;
   }
 
-  // ---------------------------------------------------------------------
-  // Enhanced Markdown Rendering
-  // ---------------------------------------------------------------------
-
-  /**
-   * Enhanced markdown rendering with better formatting for legal content
-   */
   function renderMarkdown(text) {
-    if (!text) return document.createTextNode('');
-    
     const wrapper = document.createElement('div');
-    wrapper.className = 'markdown-content';
-    
     try {
-      // Clean up the text first
-      let cleanedText = text;
-      
-      // Fix common formatting issues
-      cleanedText = cleanedText
-        // Ensure proper spacing after headers
-        .replace(/\*\*(Applicable Act|Applicable Section|Explanation|Legal Excerpt|Source Document|Confidence Score):/g, '\n\n**$1:**')
-        // Clean up multiple newlines
-        .replace(/\n{3,}/g, '\n\n')
-        // Ensure proper list formatting
-        .replace(/^(\d+)\.\s*/gm, '\n$1. ')
-        // Fix citation references
-        .replace(/\[(\d+)\]/g, '[$1]')
-        // Clean up extra spaces
-        .replace(/[ \t]+/g, ' ');
-      
-      // Parse markdown if available
-      let html = cleanedText;
-      if (window.marked) {
-        // Configure marked for better output
-        const renderer = new marked.Renderer();
-        
-        // Custom heading rendering
-        renderer.heading = function(text, level) {
-          const className = `markdown-h${level}`;
-          return `<h${level} class="${className}">${text}</h${level}>`;
-        };
-        
-        // Custom paragraph rendering with better spacing
-        renderer.paragraph = function(text) {
-          // Check if this looks like a legal excerpt (contains quotes)
-          if (text.includes('"') && text.length > 80) {
-            return `<blockquote class="markdown-blockquote">${text}</blockquote>`;
-          }
-          return `<p class="markdown-p">${text}</p>`;
-        };
-        
-        // Custom list rendering
-        renderer.list = function(body, ordered, start) {
-          const type = ordered ? 'ol' : 'ul';
-          const attrs = ordered && start !== 1 ? ` start="${start}"` : '';
-          return `<${type}${attrs} class="markdown-list">${body}</${type}>`;
-        };
-        
-        // Custom list item rendering
-        renderer.listitem = function(text) {
-          return `<li class="markdown-li">${text}</li>`;
-        };
-        
-        // Custom code block rendering
-        renderer.code = function(code, language) {
-          return `<pre class="markdown-pre"><code class="language-${language || 'text'}">${escapeHtml(code)}</code></pre>`;
-        };
-        
-        // Custom blockquote rendering
-        renderer.blockquote = function(quote) {
-          return `<blockquote class="markdown-blockquote">${quote}</blockquote>`;
-        };
-        
-        // Custom table rendering
-        renderer.table = function(header, body) {
-          return `<table class="markdown-table"><thead>${header}</thead><tbody>${body}</tbody></table>`;
-        };
-        
-        marked.setOptions({
-          renderer: renderer,
-          breaks: true,
-          gfm: true,
-          headerIds: false,
-          mangle: false
-        });
-        
-        html = marked.parse(cleanedText);
-      } else {
-        // Fallback: simple formatting
-        html = cleanedText
-          .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
-          .replace(/\n/g, '<br>')
-          .replace(/\b(Applicable Act|Applicable Section|Explanation|Legal Excerpt|Source Document|Confidence Score):/g, '<strong>$1:</strong>');
-      }
-      
-      // Sanitize
-      if (window.DOMPurify) {
-        wrapper.innerHTML = DOMPurify.sanitize(html, {
-          ADD_ATTR: ['target'],
-          FORBID_TAGS: ['script', 'style']
-        });
-      } else {
-        wrapper.innerHTML = html;
-      }
-      
-      // Enhance content structure for better visual hierarchy
-      enhanceContentStructure(wrapper);
-      
+      const html = window.marked ? window.marked.parse(text || '') : escapeHtml(text || '');
+      wrapper.innerHTML = window.DOMPurify ? DOMPurify.sanitize(html) : html;
     } catch (e) {
-      console.error('Markdown render error:', e);
       wrapper.textContent = text || '';
     }
-    
     return wrapper;
-  }
-
-  /**
-   * Enhance content structure for better readability
-   */
-  function enhanceContentStructure(wrapper) {
-    // Style section headers
-    const headers = wrapper.querySelectorAll('h1, h2, h3, strong');
-    headers.forEach(el => {
-      const text = el.textContent;
-      
-      if (text.includes('Applicable Act')) {
-        el.style.color = 'var(--color-accent)';
-        el.style.fontSize = '1.1em';
-        el.style.display = 'block';
-        el.style.marginTop = '12px';
-        el.style.marginBottom = '2px';
-        el.style.fontWeight = '600';
-        el.style.borderBottom = '1px solid var(--color-accent-soft)';
-        el.style.paddingBottom = '4px';
-      }
-      if (text.includes('Applicable Section')) {
-        el.style.color = 'var(--color-primary)';
-        el.style.display = 'block';
-        el.style.marginTop = '8px';
-        el.style.marginBottom = '2px';
-        el.style.fontWeight = '600';
-        el.style.fontSize = '1em';
-      }
-      if (text.includes('Explanation')) {
-        el.style.color = 'var(--color-text-primary)';
-        el.style.display = 'block';
-        el.style.marginTop = '12px';
-        el.style.marginBottom = '2px';
-        el.style.fontWeight = '600';
-        el.style.fontSize = '1em';
-      }
-      if (text.includes('Legal Excerpt')) {
-        el.style.color = 'var(--color-text-secondary)';
-        el.style.display = 'block';
-        el.style.marginTop = '10px';
-        el.style.marginBottom = '2px';
-        el.style.fontWeight = '600';
-        el.style.fontSize = '0.95em';
-      }
-      if (text.includes('Source Document')) {
-        el.style.color = 'var(--color-text-tertiary)';
-        el.style.display = 'block';
-        el.style.marginTop = '8px';
-        el.style.marginBottom = '2px';
-        el.style.fontWeight = '500';
-        el.style.fontSize = '0.9em';
-        el.style.fontStyle = 'italic';
-      }
-      if (text.includes('Confidence Score')) {
-        el.style.color = 'var(--color-success)';
-        el.style.display = 'block';
-        el.style.marginTop = '8px';
-        el.style.marginBottom = '2px';
-        el.style.fontWeight = '500';
-        el.style.fontSize = '0.9em';
-      }
-    });
-
-    // Style paragraphs
-    const paragraphs = wrapper.querySelectorAll('p');
-    paragraphs.forEach(p => {
-      const text = p.textContent;
-      // Check if this is a legal excerpt (quoted text)
-      if (text.includes('"') && text.length > 80) {
-        p.style.padding = '10px 14px';
-        p.style.background = 'var(--color-bg)';
-        p.style.borderLeft = '3px solid var(--color-accent)';
-        p.style.borderRadius = '4px';
-        p.style.margin = '6px 0';
-        p.style.fontStyle = 'italic';
-        p.style.color = 'var(--color-text-secondary)';
-      }
-    });
-
-    // Style blockquotes
-    const blockquotes = wrapper.querySelectorAll('blockquote');
-    blockquotes.forEach(bq => {
-      bq.style.borderLeft = '3px solid var(--color-accent)';
-      bq.style.padding = '8px 14px';
-      bq.style.margin = '8px 0';
-      bq.style.background = 'var(--color-bg)';
-      bq.style.borderRadius = '4px';
-      bq.style.color = 'var(--color-text-secondary)';
-      bq.style.fontStyle = 'italic';
-    });
-
-    // Style lists
-    const lists = wrapper.querySelectorAll('ul, ol');
-    lists.forEach(list => {
-      list.style.paddingLeft = '24px';
-      list.style.margin = '6px 0';
-      list.style.color = 'var(--color-text-secondary)';
-    });
-
-    // Style list items
-    const listItems = wrapper.querySelectorAll('li');
-    listItems.forEach(item => {
-      item.style.marginBottom = '2px';
-    });
-
-    // Style code blocks
-    const codeBlocks = wrapper.querySelectorAll('pre');
-    codeBlocks.forEach(pre => {
-      pre.style.background = 'var(--color-bg)';
-      pre.style.padding = '10px 14px';
-      pre.style.borderRadius = '6px';
-      pre.style.overflowX = 'auto';
-      pre.style.margin = '6px 0';
-      pre.style.fontSize = '13px';
-    });
   }
 
   function scrollToBottom() {
@@ -755,7 +529,6 @@
       const data = result.data;
 
       typingEl.remove();
-      state.currentMessageIndex = (state.currentMessageIndex || 0) + 1;
       renderMessage('assistant', data.message?.content || '', data.citations || []);
       qs('#chat-title-text').textContent = data.chat?.title || qs('#chat-title-text').textContent;
       scrollToBottom();
