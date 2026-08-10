@@ -16,6 +16,6 @@ router.post('/ask', optionalAuthMiddleware, validators.askQuestion, validate, qu
 router.post('/related', optionalAuthMiddleware, questionController.getRelatedDocuments);
 
 // Get follow-up suggestions
-router.post('/suggestions', questionController.getSuggestions);
+// router.post('/suggestions', questionController.getSuggestions);
 
 module.exports = router;
