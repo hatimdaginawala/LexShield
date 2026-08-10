@@ -298,30 +298,38 @@
     }
   }
 
-  async function openDetail(id) {
-    qs('#compliance-list-view').classList.add('hidden');
-    qs('#compliance-detail-view').classList.remove('hidden');
-    qs('#compliance-detail-body').innerHTML = '';
-    qs('#compliance-detail-body').appendChild(el('div', { class: 'page-loader' }, [el('div', { class: 'spinner' }), 'Loading checklist…']));
+async function openDetail(id) {
+  qs('#compliance-list-view').classList.add('hidden');
+  qs('#compliance-detail-view').classList.remove('hidden');
+  qs('#compliance-detail-body').innerHTML = '';
+  qs('#compliance-detail-body').appendChild(el('div', { class: 'page-loader' }, [el('div', { class: 'spinner' }), 'Loading checklist…']));
 
-    try {
-      const result = await window.Api.compliance.get(id);
-      currentChecklist = result.data;
-      if (currentChecklist) {
-        renderDetail();
-      } else {
-        throw new Error('No data returned');
+  try {
+    const result = await window.Api.compliance.get(id);
+    currentChecklist = result.data;
+    
+    if (currentChecklist) {
+      // Ensure all items have proper status values
+      if (currentChecklist.items && Array.isArray(currentChecklist.items)) {
+        currentChecklist.items = currentChecklist.items.map(item => ({
+          ...item,
+          status: item.status || 'pending'
+        }));
       }
-    } catch (err) {
-      console.error('Error loading detail:', err);
-      qs('#compliance-detail-body').innerHTML = '';
-      qs('#compliance-detail-body').appendChild(el('div', { class: 'empty-state' }, [
-        el('i', { class: 'fa-regular fa-triangle-exclamation empty-state__icon' }),
-        el('div', { class: 'empty-state__title' }, ['Could not load checklist']),
-        el('div', { class: 'empty-state__message' }, [err.message || 'Please try again.'])
-      ]));
+      renderDetail();
+    } else {
+      throw new Error('No data returned');
     }
+  } catch (err) {
+    console.error('Error loading detail:', err);
+    qs('#compliance-detail-body').innerHTML = '';
+    qs('#compliance-detail-body').appendChild(el('div', { class: 'empty-state' }, [
+      el('i', { class: 'fa-regular fa-triangle-exclamation empty-state__icon' }),
+      el('div', { class: 'empty-state__title' }, ['Could not load checklist']),
+      el('div', { class: 'empty-state__message' }, [err.message || 'Please try again.'])
+    ]));
   }
+}
 
   function renderDetail() {
     const c = currentChecklist;
@@ -379,76 +387,108 @@
     });
   }
 
-  function renderItem(item) {
-    const statusColors = { 
-      pending: 'neutral', 
-      'in-progress': 'warning', 
-      completed: 'success', 
-      verified: 'accent',
-      'not-applicable': 'neutral'
-    };
-    const statusColor = statusColors[item.status] || 'neutral';
+function renderItem(item) {
+  // Status configuration with proper display labels
+  const statusConfig = {
+    'pending': { label: 'Pending', color: 'neutral' },
+    'in-progress': { label: 'In Progress', color: 'warning' },
+    'completed': { label: 'Completed', color: 'success' },
+    'verified': { label: 'Verified', color: 'accent' },
+    'not-applicable': { label: 'Not Applicable', color: 'neutral' }
+  };
 
-    const itemId = item.itemId || item._id || `item_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+  // Get current status - default to 'pending' if undefined
+  const currentStatus = item.status || 'pending';
+  const statusInfo = statusConfig[currentStatus] || statusConfig['pending'];
 
-    const statusSelect = el('select', { class: 'form-control', style: 'height:30px;font-size:12px;width:auto;' }, [
-      el('option', { value: 'pending', selected: item.status === 'pending' }, ['Pending']),
-      el('option', { value: 'in-progress', selected: item.status === 'in-progress' }, ['In Progress']),
-      el('option', { value: 'completed', selected: item.status === 'completed' }, ['Completed']),
-      el('option', { value: 'verified', selected: item.status === 'verified' }, ['Verified']),
-      el('option', { value: 'not-applicable', selected: item.status === 'not-applicable' }, ['Not Applicable'])
-    ]);
+  const itemId = item.itemId || item._id || `item_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
 
-    statusSelect.addEventListener('change', async () => {
-      try {
-        await window.Api.compliance.updateItem(currentChecklist._id, itemId, statusSelect.value);
-        window.Toast.success('Status updated');
-        openDetail(currentChecklist._id);
-      } catch (err) {
-        window.Toast.error('Could not update', err.message);
-      }
-    });
+  // Create a container for the badge that can be updated
+  const badgeContainer = el('span', { 
+    class: `badge badge--${statusInfo.color}`,
+    'data-item-id': itemId
+  }, [statusInfo.label]);
 
-    // Format the legal reference properly
-    const legalRef = formatLegalReference(item.legalReference);
+  // Create status select with proper capitalization
+  const statusSelect = el('select', { class: 'form-control', style: 'height:30px;font-size:12px;width:auto;' }, [
+    el('option', { value: 'pending', selected: currentStatus === 'pending' }, ['Pending']),
+    el('option', { value: 'in-progress', selected: currentStatus === 'in-progress' }, ['In Progress']),
+    el('option', { value: 'completed', selected: currentStatus === 'completed' }, ['Completed']),
+    el('option', { value: 'verified', selected: currentStatus === 'verified' }, ['Verified']),
+    el('option', { value: 'not-applicable', selected: currentStatus === 'not-applicable' }, ['Not Applicable'])
+  ]);
 
-    const priorityColors = {
-      critical: 'danger',
-      high: 'warning',
-      medium: 'neutral',
-      low: 'neutral'
-    };
-    const priorityColor = priorityColors[item.priority] || 'neutral';
+  // Handle status change
+  statusSelect.addEventListener('change', async function() {
+    const newStatus = this.value;
+    const oldBadge = badgeContainer.textContent;
+    const oldColor = badgeContainer.className;
 
-    // Build the reference display with a nice citation style
-    const referenceDisplay = el('div', { class: 'citation mt-1' }, [
-      el('span', { class: 'citation__act text-xs', style: 'color:var(--color-text-secondary);' }, ['Reference: ']),
-      el('span', { class: 'citation__act', style: 'font-size:12px;' }, [legalRef])
-    ]);
+    try {
+      // Update the badge immediately for better UX
+      const newStatusInfo = statusConfig[newStatus] || statusConfig['pending'];
+      badgeContainer.textContent = newStatusInfo.label;
+      badgeContainer.className = `badge badge--${newStatusInfo.color}`;
+      
+      // Save to server
+      await window.Api.compliance.updateItem(currentChecklist._id, itemId, newStatus);
+      window.Toast.success('Status updated to ' + newStatusInfo.label);
+      
+      // Reload the checklist to get fresh data
+      await openDetail(currentChecklist._id);
+    } catch (err) {
+      // Revert on error
+      badgeContainer.textContent = oldBadge;
+      badgeContainer.className = oldColor;
+      window.Toast.error('Could not update status', err.message);
+    }
+  });
 
-    return el('div', { class: 'card mb-3' }, [
-      el('div', { class: 'flex justify-between items-start gap-3' }, [
-        el('div', { style: 'flex:1;' }, [
-          el('div', { class: 'flex items-center gap-2 mb-1 flex-wrap' }, [
-            el('span', { class: `badge badge--${statusColor}` }, [item.status || 'pending']),
-            item.priority ? el('span', { class: `badge badge--${priorityColor}` }, [item.priority]) : null,
-            item.category ? el('span', { class: 'badge badge--neutral' }, [item.category]) : null
-          ]),
-          el('p', { class: 'text-sm font-medium' }, [item.description || 'No description']),
-          referenceDisplay
+  // Format the legal reference properly
+  const legalRef = formatLegalReference(item.legalReference);
+
+  // Priority configuration with proper capitalization
+  const priorityConfig = {
+    'critical': { label: 'Critical', color: 'danger' },
+    'high': { label: 'High', color: 'warning' },
+    'medium': { label: 'Medium', color: 'neutral' },
+    'low': { label: 'Low', color: 'neutral' }
+  };
+  const priorityInfo = priorityConfig[item.priority] || priorityConfig['medium'];
+
+  // Format category with proper capitalization
+  const categoryLabel = item.category 
+    ? item.category.split('-').map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(' ')
+    : 'Uncategorized';
+
+  // Build the reference display
+  const referenceDisplay = el('div', { class: 'citation mt-1' }, [
+    el('span', { class: 'citation__act text-xs', style: 'color:var(--color-text-secondary);' }, ['Reference: ']),
+    el('span', { class: 'citation__act', style: 'font-size:12px;' }, [legalRef])
+  ]);
+
+  return el('div', { class: 'card mb-3' }, [
+    el('div', { class: 'flex justify-between items-start gap-3' }, [
+      el('div', { style: 'flex:1;' }, [
+        el('div', { class: 'flex items-center gap-2 mb-1 flex-wrap' }, [
+          badgeContainer,
+          item.priority ? el('span', { class: `badge badge--${priorityInfo.color}` }, [priorityInfo.label]) : null,
+          item.category ? el('span', { class: 'badge badge--neutral' }, [categoryLabel]) : null
         ]),
-        el('div', { class: 'flex gap-2 flex-shrink-0' }, [
-          statusSelect,
-          el('button', { 
-            type: 'button', 
-            class: 'btn btn--icon btn--sm btn--danger-outline', 
-            onClick: () => removeItem(itemId) 
-          }, [el('i', { class: 'fa-solid fa-trash' })])
-        ])
+        el('p', { class: 'text-sm font-medium' }, [item.description || 'No description']),
+        referenceDisplay
+      ]),
+      el('div', { class: 'flex gap-2 flex-shrink-0' }, [
+        statusSelect,
+        el('button', { 
+          type: 'button', 
+          class: 'btn btn--icon btn--sm btn--danger-outline', 
+          onClick: () => removeItem(itemId) 
+        }, [el('i', { class: 'fa-solid fa-trash' })])
       ])
-    ]);
-  }
-
+    ])
+  ]);
+}
   async function removeItem(itemId) {
     const confirmed = await window.confirmAction({
       title: 'Remove this item?',

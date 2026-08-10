@@ -274,9 +274,9 @@
       el('h3', {}, ['Ask about Indian cyber law']),
       el('p', {}, ['Get answers grounded in the IT Act, DPDP Act, and related rules — with every claim traced back to its source section.']),
       el('div', { class: 'chat-thread__suggested-prompts' }, [
-        promptChip('What counts as a data breach under the DPDP Act?'),
-        promptChip('What are the penalties for identity theft under the IT Act?'),
-        promptChip("What are an organization's breach notification duties?")
+        // promptChip('What counts as a data breach under the DPDP Act?'),
+        // promptChip('What are the penalties for identity theft under the IT Act?'),
+        // promptChip("What are an organization's breach notification duties?")
       ])
     ]));
   }

@@ -20,12 +20,19 @@
     const node = document.createElement(tag);
     attrs = attrs || {};
     Object.keys(attrs).forEach((key) => {
-      if (key === 'class') node.className = attrs[key];
-      else if (key === 'html') node.innerHTML = attrs[key];
-      else if (key.startsWith('on') && typeof attrs[key] === 'function') {
-        node.addEventListener(key.slice(2).toLowerCase(), attrs[key]);
+      const value = attrs[key];
+      if (key === 'class') node.className = value;
+      else if (key === 'html') node.innerHTML = value;
+      else if (key.startsWith('on') && typeof value === 'function') {
+        node.addEventListener(key.slice(2).toLowerCase(), value);
+      } else if (value === false || value === null || value === undefined) {
+        // Boolean HTML attributes (selected, disabled, checked, required...) are
+        // presence-based — setAttribute(key, false) would still add them, since
+        // the string "false" is truthy for HTML. Omit entirely instead.
+      } else if (value === true) {
+        node.setAttribute(key, '');
       } else {
-        node.setAttribute(key, attrs[key]);
+        node.setAttribute(key, value);
       }
     });
     (children || []).forEach((child) => {
