@@ -166,7 +166,7 @@
 
           if (user) {
             window.Api.session.setSession({ user });
-            window.Toast.success('Account created', 'Welcome to Cyber Law AI Assistant');
+            window.Toast.success('Account created', 'Welcome to LexShield AI Assistant');
             window.location.href = 'dashboard.html';
           } else {
             window.Api.session.clearSession();

@@ -82,7 +82,7 @@
     const sidebar = el('div', { class: 'sidebar' }, [
       el('div', { class: 'sidebar__brand' }, [
         el('div', { class: 'sidebar__brand-mark' }, [el('i', { class: 'fa-solid fa-scale-balanced' })]),
-        el('div', { class: 'sidebar__brand-text' }, ['Cyber Law AI', el('small', {}, ['Assistant'])])
+        el('div', { class: 'sidebar__brand-text' }, ['LexShield AI', el('small', {}, ['Assistant'])])
       ]),
       nav,
       el('div', { class: 'sidebar__footer' }, [
