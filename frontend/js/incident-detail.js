@@ -64,7 +64,6 @@
     const container = qs('#incident-overview-content');
     container.innerHTML = '';
 
-    // Header info
     qs('#incident-detail-title').textContent = incident.title || 'Untitled Incident';
 
     const caseId = incident.caseId || 'N/A';
@@ -93,9 +92,7 @@
     qs('#incident-detail-severity').className = `badge badge--${severityColor}`;
     qs('#incident-detail-severity').textContent = incident.severity || 'Unknown';
 
-    // Build overview card
     const overviewCard = el('div', {}, [
-      // Incident details grid
       el('div', { class: 'grid grid-cols-2 mb-6' }, [
         el('div', { class: 'card' }, [
           el('h4', { class: 'text-sm font-medium mb-3' }, ['Incident Details']),
@@ -122,13 +119,11 @@
         ])
       ]),
 
-      // Description
       incident.description ? el('div', { class: 'card mb-4' }, [
         el('h4', { class: 'text-sm font-medium mb-2' }, ['Description']),
         el('p', { class: 'text-sm text-secondary', style: 'white-space:pre-wrap;' }, [incident.description])
       ]) : null,
 
-      // Affected Systems
       incident.affectedSystems && incident.affectedSystems.length > 0 ? el('div', { class: 'card mb-4' }, [
         el('h4', { class: 'text-sm font-medium mb-2' }, ['Affected Systems']),
         el('div', { class: 'flex flex-wrap gap-2' }, incident.affectedSystems.map((sys) =>
@@ -136,7 +131,6 @@
         ))
       ]) : null,
 
-      // Tags
       incident.tags && incident.tags.length > 0 ? el('div', { class: 'card mb-4' }, [
         el('h4', { class: 'text-sm font-medium mb-2' }, ['Tags']),
         el('div', { class: 'flex flex-wrap gap-2' }, incident.tags.map((tag) =>
@@ -144,7 +138,6 @@
         ))
       ]) : null,
 
-      // Timeline
       el('div', { class: 'card' }, [
         el('h4', { class: 'text-sm font-medium mb-3' }, ['Timeline']),
         el('div', { class: 'flex flex-col gap-2 text-sm' }, [
@@ -157,8 +150,6 @@
     ]);
 
     container.appendChild(overviewCard);
-
-    // Store incident data for other tabs
     window._incidentData = incident;
   }
 
@@ -343,50 +334,48 @@
   }
 
   // ============================================
-  // Legal Analysis Tab
+  // Legal Analysis Tab - IMPROVED UI
   // ============================================
 
-async function loadLegalAnalysis() {
-  const container = qs('#legal-analysis-content');
-  container.innerHTML = '<div class="page-loader"><div class="spinner"></div> Loading legal analysis…</div>';
+  async function loadLegalAnalysis() {
+    const container = qs('#legal-analysis-content');
+    container.innerHTML = '<div class="page-loader"><div class="spinner"></div> Loading legal analysis…</div>';
 
-  try {
-    const result = await window.Api.analysis.get(incidentId);
-    const analysis = result.data;
+    try {
+      const result = await window.Api.analysis.get(incidentId);
+      const analysis = result.data;
 
-    if (!analysis) {
+      if (!analysis) {
+        container.innerHTML = '';
+        container.appendChild(el('div', { class: 'empty-state' }, [
+          el('i', { class: 'fa-regular fa-scale-balanced empty-state__icon' }),
+          el('div', { class: 'empty-state__title' }, ['No legal analysis yet']),
+          el('div', { class: 'empty-state__message' }, ['Run a legal analysis to identify applicable laws and obligations.'])
+        ]));
+        return;
+      }
+
       container.innerHTML = '';
-      container.appendChild(el('div', { class: 'empty-state' }, [
-        el('i', { class: 'fa-regular fa-scale-balanced empty-state__icon' }),
-        el('div', { class: 'empty-state__title' }, ['No legal analysis yet']),
-        el('div', { class: 'empty-state__message' }, ['Run a legal analysis to identify applicable laws and obligations.'])
-      ]));
-      return;
-    }
-
-    container.innerHTML = '';
-    renderLegalAnalysis(container, analysis);
-  } catch (err) {
-    console.error('Error loading legal analysis:', err);
-    container.innerHTML = '';
-    
-    // Check if it's a 404 (not found) - this is expected when no analysis exists
-    if (err.statusCode === 404) {
-      container.appendChild(el('div', { class: 'empty-state' }, [
-        el('i', { class: 'fa-regular fa-scale-balanced empty-state__icon' }),
-        el('div', { class: 'empty-state__title' }, ['No legal analysis yet']),
-        el('div', { class: 'empty-state__message' }, ['Run a legal analysis to identify applicable laws and obligations.'])
-      ]));
-    } else {
-      // Show error for other status codes (500, etc.)
-      container.appendChild(el('div', { class: 'empty-state' }, [
-        el('i', { class: 'fa-regular fa-triangle-exclamation empty-state__icon' }),
-        el('div', { class: 'empty-state__title' }, ['Could not load legal analysis']),
-        el('div', { class: 'empty-state__message' }, [err.message || 'Please try again.'])
-      ]));
+      renderLegalAnalysis(container, analysis);
+    } catch (err) {
+      console.error('Error loading legal analysis:', err);
+      container.innerHTML = '';
+      
+      if (err.statusCode === 404) {
+        container.appendChild(el('div', { class: 'empty-state' }, [
+          el('i', { class: 'fa-regular fa-scale-balanced empty-state__icon' }),
+          el('div', { class: 'empty-state__title' }, ['No legal analysis yet']),
+          el('div', { class: 'empty-state__message' }, ['Run a legal analysis to identify applicable laws and obligations.'])
+        ]));
+      } else {
+        container.appendChild(el('div', { class: 'empty-state' }, [
+          el('i', { class: 'fa-regular fa-triangle-exclamation empty-state__icon' }),
+          el('div', { class: 'empty-state__title' }, ['Could not load legal analysis']),
+          el('div', { class: 'empty-state__message' }, [err.message || 'Please try again.'])
+        ]));
+      }
     }
   }
-}
 
   function renderLegalAnalysis(container, analysis) {
     if (!analysis) {
@@ -398,6 +387,7 @@ async function loadLegalAnalysis() {
       return;
     }
 
+    // Confidence badge colors
     const confidenceColors = {
       HIGH: 'success',
       MEDIUM: 'warning',
@@ -405,96 +395,107 @@ async function loadLegalAnalysis() {
     };
     const confidenceColor = confidenceColors[analysis.confidence] || 'neutral';
 
-    const children = [];
+    // Build the analysis card with improved UI
+    const card = el('div', { class: 'card' }, [
+      // Header with confidence and date
+      el('div', { class: 'flex justify-between items-start mb-4 pb-3', style: 'border-bottom:1px solid var(--color-border);' }, [
+        el('div', { class: 'flex items-center gap-3' }, [
+          el('span', { class: `badge badge--${confidenceColor}` }, [
+            el('i', { class: `fa-solid ${analysis.confidence === 'HIGH' ? 'fa-circle-check' : analysis.confidence === 'MEDIUM' ? 'fa-circle-exclamation' : 'fa-triangle-exclamation'}` }),
+            ' ' + (analysis.confidence || 'MEDIUM') + ' Confidence'
+          ]),
+          analysis.sourceCount ? el('span', { class: 'badge badge--neutral' }, [
+            el('i', { class: 'fa-regular fa-file-lines' }),
+            ' ' + String(analysis.sourceCount) + ' sources'
+          ]) : null
+        ].filter(Boolean)),
+        analysis.createdAt ? el('span', { class: 'text-xs text-tertiary' }, [
+          el('i', { class: 'fa-regular fa-calendar' }),
+          ' ' + formatDate(analysis.createdAt)
+        ]) : null
+      ]),
 
-    // Header
-    children.push(el('div', { class: 'flex justify-between items-start mb-4' }, [
-      el('div', { class: 'flex items-center gap-3' }, [
-        el('span', { class: `badge badge--${confidenceColor}` }, ['Confidence: ' + (analysis.confidence || 'MEDIUM')]),
-        analysis.sourceCount ? el('span', { class: 'badge badge--neutral' }, [String(analysis.sourceCount) + ' sources']) : null
-      ].filter(Boolean)),
-      analysis.createdAt ? el('span', { class: 'text-xs text-tertiary' }, [formatDate(analysis.createdAt)]) : null
-    ].filter(Boolean)));
+      // Summary section
+      analysis.summary ? el('div', { class: 'mb-4' }, [
+        el('h4', { class: 'text-sm font-medium mb-2', style: 'color:var(--color-text-primary);' }, [' Summary']),
+        el('p', { class: 'text-sm', style: 'color:var(--color-text-secondary); line-height:1.7;' }, [analysis.summary])
+      ]) : null,
 
-    // Summary
-    if (analysis.summary) {
-      children.push(el('div', { class: 'mb-4' }, [
-        el('h4', { class: 'font-medium text-sm mb-1' }, ['Summary']),
-        el('p', { class: 'text-sm text-secondary' }, [analysis.summary])
-      ]));
-    }
+      // Applicable Laws section
+      analysis.applicableLaws && analysis.applicableLaws.length > 0 ? el('div', { class: 'mb-4' }, [
+        el('h4', { class: 'text-sm font-medium mb-2', style: 'color:var(--color-text-primary);' }, [' Applicable Laws']),
+        el('div', { class: 'flex flex-wrap gap-2' }, analysis.applicableLaws.map((law) => {
+          let label = law.actName || 'Unknown Act';
+          if (law.section) label += ' · Sec. ' + law.section;
+          if (law.rule) label += ' · Rule ' + law.rule;
+          return el('span', { class: 'badge badge--accent', style: 'padding:6px 12px; font-size:13px;' }, [
+            el('i', { class: 'fa-solid fa-gavel', style: 'margin-right:6px;' }),
+            label
+          ]);
+        }))
+      ]) : null,
 
-    // Applicable Laws
-    if (analysis.applicableLaws && analysis.applicableLaws.length > 0) {
-      const lawChildren = [];
-      analysis.applicableLaws.forEach((law) => {
-        let label = law.actName || 'Unknown Act';
-        if (law.section) label += ' · Sec. ' + law.section;
-        if (law.rule) label += ' · Rule ' + law.rule;
-        lawChildren.push(el('span', { class: 'badge badge--accent' }, [label]));
-      });
-      children.push(el('div', { class: 'mb-4' }, [
-        el('h4', { class: 'font-medium text-sm mb-2' }, ['Applicable Laws']),
-        el('div', { class: 'flex flex-wrap gap-2' }, lawChildren)
-      ]));
-    }
+      // Legal Obligations section
+      analysis.legalObligations && analysis.legalObligations.length > 0 ? el('div', { class: 'mb-4' }, [
+        el('h4', { class: 'text-sm font-medium mb-2', style: 'color:var(--color-text-primary);' }, [' Legal Obligations']),
+        el('ul', { class: 'legal-obligations-list', style: 'list-style:none; padding:0; margin:0;' }, 
+          analysis.legalObligations.map((obligation) => {
+            const text = typeof obligation === 'string' ? obligation : obligation.description || JSON.stringify(obligation);
+            return el('li', { 
+              class: 'legal-obligation-item',
+              style: 'padding:8px 12px; margin-bottom:6px; background:var(--color-bg); border-radius:6px; border-left:3px solid var(--color-accent); display:flex; align-items:flex-start; gap:8px;'
+            }, [
+              el('span', { style: 'color:var(--color-accent); font-size:14px;' }, ['•']),
+              el('span', { class: 'text-sm', style: 'color:var(--color-text-secondary); line-height:1.6;' }, [text])
+            ]);
+          })
+        )
+      ]) : null,
 
-    // Legal Obligations
-    if (analysis.legalObligations && analysis.legalObligations.length > 0) {
-      const oblChildren = [];
-      analysis.legalObligations.forEach((obligation) => {
-        const text = typeof obligation === 'string' ? obligation : obligation.description || JSON.stringify(obligation);
-        oblChildren.push(el('li', { class: 'mb-1' }, [text]));
-      });
-      children.push(el('div', { class: 'mb-4' }, [
-        el('h4', { class: 'font-medium text-sm mb-2' }, ['Legal Obligations']),
-        el('ul', { class: 'list-disc pl-5 text-sm text-secondary' }, oblChildren)
-      ]));
-    }
+      // Potential Liability section
+      analysis.potentialLiability ? el('div', { class: 'mb-4' }, [
+        el('h4', { class: 'text-sm font-medium mb-2', style: 'color:var(--color-text-primary);' }, [' Potential Liability']),
+        el('p', { class: 'text-sm', style: 'color:var(--color-text-secondary); line-height:1.7; padding:12px 16px; background:var(--color-danger-soft); border-radius:6px; border-left:3px solid var(--color-danger);' }, [analysis.potentialLiability])
+      ]) : null,
 
-    // Potential Liability
-    if (analysis.potentialLiability) {
-      children.push(el('div', { class: 'mb-4' }, [
-        el('h4', { class: 'font-medium text-sm mb-1' }, ['Potential Liability']),
-        el('p', { class: 'text-sm text-secondary' }, [analysis.potentialLiability])
-      ]));
-    }
+      // Recommended Actions section
+      analysis.recommendedActions && analysis.recommendedActions.length > 0 ? el('div', { class: 'mb-4' }, [
+        el('h4', { class: 'text-sm font-medium mb-2', style: 'color:var(--color-text-primary);' }, [' Recommended Actions']),
+        el('ul', { class: 'recommended-actions-list', style: 'list-style:none; padding:0; margin:0;' },
+          analysis.recommendedActions.map((action) => {
+            const text = typeof action === 'string' ? action : action.action || JSON.stringify(action);
+            const priority = typeof action === 'object' ? action.priority : null;
+            const priorityColor = priority === 'critical' ? 'danger' : priority === 'high' ? 'warning' : 'neutral';
+            const priorityLabel = priority ? el('span', { class: `badge badge--${priorityColor}`, style: 'font-size:10px; margin-left:8px;' }, [priority]) : null;
+            
+            return el('li', { 
+              class: 'recommended-action-item',
+              style: 'padding:8px 12px; margin-bottom:6px; background:var(--color-bg); border-radius:6px; display:flex; align-items:center; gap:8px;'
+            }, [
+              el('span', { style: 'color:var(--color-accent); font-size:14px;' }, ['→']),
+              el('span', { class: 'text-sm', style: 'color:var(--color-text-secondary); line-height:1.6; flex:1;' }, [text]),
+              priorityLabel
+            ].filter(Boolean));
+          })
+        )
+      ]) : null,
 
-    // Recommended Actions
-    if (analysis.recommendedActions && analysis.recommendedActions.length > 0) {
-      const actionChildren = [];
-      analysis.recommendedActions.forEach((action) => {
-        const text = typeof action === 'string' ? action : action.action || JSON.stringify(action);
-        const priority = typeof action === 'object' ? action.priority : null;
-        const priorityColor = priority === 'critical' ? 'danger' : priority === 'high' ? 'warning' : 'neutral';
-        actionChildren.push(el('li', { class: 'mb-1' }, [
-          el('span', {}, [text]),
-          priority ? el('span', { class: `badge badge--${priorityColor} ml-2` }, [priority]) : null
-        ].filter(Boolean)));
-      });
-      children.push(el('div', { class: 'mb-4' }, [
-        el('h4', { class: 'font-medium text-sm mb-2' }, ['Recommended Actions']),
-        el('ul', { class: 'list-disc pl-5 text-sm text-secondary' }, actionChildren)
-      ]));
-    }
+      // Citations section
+      analysis.citations && analysis.citations.length > 0 ? el('div', { class: 'mb-2' }, [
+        el('h4', { class: 'text-sm font-medium mb-2', style: 'color:var(--color-text-primary);' }, [' Citations']),
+        el('div', { class: 'flex flex-col gap-2' }, analysis.citations.map((citation) =>
+          el('div', { 
+            class: 'citation-item',
+            style: 'display:flex; align-items:center; gap:8px; padding:6px 12px; background:var(--color-bg); border-radius:4px;'
+          }, [
+            el('span', { class: 'text-tertiary font-mono', style: 'font-size:12px;' }, [citation.reference || '']),
+            el('span', { class: 'citation__act', style: 'font-size:13px;' }, [citation.actName || citation.title || 'Source']),
+            citation.section ? el('span', { class: 'citation__section', style: 'font-size:12px; color:var(--color-accent);' }, ['Sec. ' + citation.section]) : null
+          ].filter(Boolean))
+        ))
+      ]) : null
+    ]);
 
-    // Citations
-    if (analysis.citations && analysis.citations.length > 0) {
-      const citChildren = [];
-      analysis.citations.forEach((citation) => {
-        citChildren.push(el('div', { class: 'flex items-center gap-2' }, [
-          el('span', { class: 'text-tertiary font-mono' }, [citation.reference || '']),
-          el('span', { class: 'citation__act' }, [citation.actName || citation.title || 'Source']),
-          citation.section ? el('span', { class: 'citation__section' }, ['Sec. ' + citation.section]) : null
-        ].filter(Boolean)));
-      });
-      children.push(el('div', { class: 'mb-4' }, [
-        el('h4', { class: 'font-medium text-sm mb-2' }, ['Citations']),
-        el('div', { class: 'flex flex-col gap-1 text-sm' }, citChildren)
-      ]));
-    }
-
-    const card = el('div', { class: 'card' }, children);
     container.appendChild(card);
   }
 
@@ -502,47 +503,45 @@ async function loadLegalAnalysis() {
   // Risk Assessment Tab
   // ============================================
 
-async function loadRiskAssessment() {
-  const container = qs('#risk-assessment-content');
-  container.innerHTML = '<div class="page-loader"><div class="spinner"></div> Loading risk assessment…</div>';
+  async function loadRiskAssessment() {
+    const container = qs('#risk-assessment-content');
+    container.innerHTML = '<div class="page-loader"><div class="spinner"></div> Loading risk assessment…</div>';
 
-  try {
-    const result = await window.Api.risk.getByIncident(incidentId);
-    const risk = result.data?.assessment;
+    try {
+      const result = await window.Api.risk.getByIncident(incidentId);
+      const risk = result.data?.assessment;
 
-    if (!risk) {
+      if (!risk) {
+        container.innerHTML = '';
+        container.appendChild(el('div', { class: 'empty-state' }, [
+          el('i', { class: 'fa-regular fa-triangle-exclamation empty-state__icon' }),
+          el('div', { class: 'empty-state__title' }, ['No risk assessment yet']),
+          el('div', { class: 'empty-state__message' }, ['Run a risk assessment to evaluate impact and likelihood.'])
+        ]));
+        return;
+      }
+
       container.innerHTML = '';
-      container.appendChild(el('div', { class: 'empty-state' }, [
-        el('i', { class: 'fa-regular fa-triangle-exclamation empty-state__icon' }),
-        el('div', { class: 'empty-state__title' }, ['No risk assessment yet']),
-        el('div', { class: 'empty-state__message' }, ['Run a risk assessment to evaluate impact and likelihood.'])
-      ]));
-      return;
-    }
-
-    container.innerHTML = '';
-    renderRiskAssessment(container, risk);
-  } catch (err) {
-    console.error('Error loading risk assessment:', err);
-    container.innerHTML = '';
-    
-    // Check if it's a 404 (not found) - this is expected when no assessment exists
-    if (err.statusCode === 404) {
-      container.appendChild(el('div', { class: 'empty-state' }, [
-        el('i', { class: 'fa-regular fa-triangle-exclamation empty-state__icon' }),
-        el('div', { class: 'empty-state__title' }, ['No risk assessment yet']),
-        el('div', { class: 'empty-state__message' }, ['Run a risk assessment to evaluate impact and likelihood.'])
-      ]));
-    } else {
-      // Show error for other status codes (500, etc.)
-      container.appendChild(el('div', { class: 'empty-state' }, [
-        el('i', { class: 'fa-regular fa-triangle-exclamation empty-state__icon' }),
-        el('div', { class: 'empty-state__title' }, ['Could not load risk assessment']),
-        el('div', { class: 'empty-state__message' }, [err.message || 'Please try again.'])
-      ]));
+      renderRiskAssessment(container, risk);
+    } catch (err) {
+      console.error('Error loading risk assessment:', err);
+      container.innerHTML = '';
+      
+      if (err.statusCode === 404) {
+        container.appendChild(el('div', { class: 'empty-state' }, [
+          el('i', { class: 'fa-regular fa-triangle-exclamation empty-state__icon' }),
+          el('div', { class: 'empty-state__title' }, ['No risk assessment yet']),
+          el('div', { class: 'empty-state__message' }, ['Run a risk assessment to evaluate impact and likelihood.'])
+        ]));
+      } else {
+        container.appendChild(el('div', { class: 'empty-state' }, [
+          el('i', { class: 'fa-regular fa-triangle-exclamation empty-state__icon' }),
+          el('div', { class: 'empty-state__title' }, ['Could not load risk assessment']),
+          el('div', { class: 'empty-state__message' }, [err.message || 'Please try again.'])
+        ]));
+      }
     }
   }
-}
 
   function renderRiskAssessment(container, risk) {
     if (!risk) {
@@ -564,57 +563,65 @@ async function loadRiskAssessment() {
 
     const children = [];
 
-    // Header
-    children.push(el('div', { class: 'flex justify-between items-start mb-4' }, [
+    children.push(el('div', { class: 'flex justify-between items-start mb-4 pb-3', style: 'border-bottom:1px solid var(--color-border);' }, [
       el('div', { class: 'flex items-center gap-3' }, [
-        el('span', { class: `badge badge--${levelColor}` }, ['Risk: ' + (risk.riskLevel || 'Unknown').toUpperCase()]),
-        el('span', { class: 'badge badge--neutral' }, ['Score: ' + (risk.riskScore || 0)])
+        el('span', { class: `badge badge--${levelColor}` }, [
+          el('i', { class: 'fa-solid fa-triangle-exclamation' }),
+          ' Risk: ' + (risk.riskLevel || 'Unknown').toUpperCase()
+        ]),
+        el('span', { class: 'badge badge--neutral' }, [
+          'Score: ' + (risk.riskScore || 0)
+        ])
       ]),
-      risk.assessedAt ? el('span', { class: 'text-xs text-tertiary' }, [formatDate(risk.assessedAt)]) : null
+      risk.assessedAt ? el('span', { class: 'text-xs text-tertiary' }, [
+        el('i', { class: 'fa-regular fa-calendar' }),
+        ' ' + formatDate(risk.assessedAt)
+      ]) : null
     ].filter(Boolean)));
 
-    // Likelihood and Impact
     children.push(el('div', { class: 'grid grid-cols-2 gap-4 mb-4' }, [
-      el('div', { class: 'text-center p-3 bg-bg rounded-lg' }, [
-        el('div', { class: 'text-2xl font-bold text-accent' }, [String(risk.likelihood || 0)]),
+      el('div', { class: 'text-center p-4 bg-bg rounded-lg' }, [
+        el('div', { class: 'text-3xl font-bold', style: 'color:var(--color-accent);' }, [String(risk.likelihood || 0)]),
         el('div', { class: 'text-xs text-secondary' }, ['Likelihood'])
       ]),
-      el('div', { class: 'text-center p-3 bg-bg rounded-lg' }, [
-        el('div', { class: 'text-2xl font-bold text-accent' }, [String(risk.impact || 0)]),
+      el('div', { class: 'text-center p-4 bg-bg rounded-lg' }, [
+        el('div', { class: 'text-3xl font-bold', style: 'color:var(--color-accent);' }, [String(risk.impact || 0)]),
         el('div', { class: 'text-xs text-secondary' }, ['Impact'])
       ])
     ]));
 
-    // Risk Factors
     if (risk.riskFactors && risk.riskFactors.length > 0) {
       const factorChildren = [];
       risk.riskFactors.forEach((factor) => {
-        factorChildren.push(el('div', { class: 'flex justify-between items-center py-1 border-bottom', style: 'border-bottom:1px solid var(--color-border);' }, [
-          el('span', { class: 'text-secondary' }, [factor.name || 'Unknown factor']),
-          el('span', { class: 'font-mono' }, [String(factor.score || factor.likelihood * factor.impact || 0)])
+        factorChildren.push(el('div', { class: 'flex justify-between items-center py-2 border-bottom', style: 'border-bottom:1px solid var(--color-border);' }, [
+          el('span', { class: 'text-sm text-secondary' }, [factor.name || 'Unknown factor']),
+          el('span', { class: 'font-mono text-sm', style: 'color:var(--color-text-primary);' }, [String(factor.score || factor.likelihood * factor.impact || 0)])
         ]));
       });
       children.push(el('div', { class: 'mb-4' }, [
-        el('h4', { class: 'font-medium text-sm mb-2' }, ['Risk Factors']),
-        el('div', { class: 'flex flex-col gap-2 text-sm' }, factorChildren)
+        el('h4', { class: 'text-sm font-medium mb-2' }, ['Risk Factors']),
+        el('div', { class: 'flex flex-col gap-1 text-sm' }, factorChildren)
       ]));
     }
 
-    // Recommendations
     if (risk.recommendations && risk.recommendations.length > 0) {
       const recChildren = [];
       risk.recommendations.forEach((rec) => {
         const text = typeof rec === 'string' ? rec : rec.title || JSON.stringify(rec);
         const priority = typeof rec === 'object' ? rec.priority : null;
         const priorityColor = priority === 'critical' ? 'danger' : priority === 'high' ? 'warning' : 'neutral';
-        recChildren.push(el('li', { class: 'mb-1' }, [
-          el('span', {}, [text]),
-          priority ? el('span', { class: `badge badge--${priorityColor} ml-2` }, [priority]) : null
+        recChildren.push(el('li', { 
+          class: 'rec-item',
+          style: 'padding:8px 12px; margin-bottom:6px; background:var(--color-bg); border-radius:6px; display:flex; align-items:center; gap:8px;'
+        }, [
+          el('span', { style: 'color:var(--color-accent);' }, ['•']),
+          el('span', { class: 'text-sm', style: 'color:var(--color-text-secondary); flex:1;' }, [text]),
+          priority ? el('span', { class: `badge badge--${priorityColor}` }, [priority]) : null
         ].filter(Boolean)));
       });
       children.push(el('div', { class: 'mb-4' }, [
-        el('h4', { class: 'font-medium text-sm mb-2' }, ['Recommendations']),
-        el('ul', { class: 'list-disc pl-5 text-sm text-secondary' }, recChildren)
+        el('h4', { class: 'text-sm font-medium mb-2' }, ['Recommendations']),
+        el('ul', { class: 'list-none p-0 m-0' }, recChildren)
       ]));
     }
 
@@ -659,12 +666,10 @@ async function loadRiskAssessment() {
   // ============================================
 
   function bindEvents() {
-    // Back button
     qs('#back-to-incidents-btn').addEventListener('click', () => {
       window.location.href = 'incidents.html';
     });
 
-    // Tab switching
     document.querySelectorAll('.incident-tab').forEach((tab) => {
       tab.addEventListener('click', function() {
         document.querySelectorAll('.incident-tab').forEach((t) => t.classList.remove('is-active'));
@@ -679,7 +684,6 @@ async function loadRiskAssessment() {
 
         currentTab = tabName;
 
-        // Reload content when switching tabs
         switch (tabName) {
           case 'evidence': loadEvidence(); break;
           case 'custody': loadCustody(); break;
@@ -691,17 +695,14 @@ async function loadRiskAssessment() {
       });
     });
 
-    // Edit button
     qs('#incident-edit-btn').addEventListener('click', () => {
       window.Toast.info('Edit', 'Incident editing coming soon.');
     });
 
-    // Export button
     qs('#incident-export-btn').addEventListener('click', () => {
       window.Toast.info('Export', 'Report export coming soon.');
     });
 
-    // Delete button
     qs('#incident-delete-btn').addEventListener('click', async () => {
       const confirmed = await window.confirmAction({
         title: 'Delete this incident?',
@@ -720,7 +721,6 @@ async function loadRiskAssessment() {
       }
     });
 
-    // Upload evidence
     qs('#upload-evidence-btn').addEventListener('click', () => {
       qs('#evidence-name').value = '';
       qs('#evidence-description').value = '';
@@ -745,7 +745,6 @@ async function loadRiskAssessment() {
       await uploadEvidence();
     });
 
-    // Run legal analysis
     qs('#run-legal-analysis-btn').addEventListener('click', async () => {
       const btn = qs('#run-legal-analysis-btn');
       btn.classList.add('is-loading');
@@ -778,7 +777,6 @@ async function loadRiskAssessment() {
       }
     });
 
-    // Run risk assessment
     qs('#run-risk-assessment-btn').addEventListener('click', async () => {
       const btn = qs('#run-risk-assessment-btn');
       btn.classList.add('is-loading');

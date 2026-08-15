@@ -47,9 +47,9 @@ const riskAssessmentRoutes = require('./routes/riskAssessmentRoutes');
 // Validate environment variables
 try {
   validateEnv();
-  logger.info('✅ Environment variables validated');
+  logger.info(' Environment variables validated');
 } catch (error) {
-  logger.error(`❌ Environment validation failed: ${error.message}`);
+  logger.error(` Environment validation failed: ${error.message}`);
   process.exit(1);
 }
 
@@ -238,9 +238,9 @@ app.get('/health/ready', async (req, res) => {
       status: 'not ready',
       timestamp: new Date().toISOString(),
       checks: {
-        mongodb: mongoStatus === 1 ? '✅' : '❌',
-        chroma: retrievalService.isInitialized ? '✅' : '❌',
-        ollama: ollamaHealth.available && ollamaHealth.hasEmbeddingModel ? '✅' : '❌'
+        mongodb: mongoStatus === 1 ? '' : '',
+        chroma: retrievalService.isInitialized ? '' : '',
+        ollama: ollamaHealth.available && ollamaHealth.hasEmbeddingModel ? '' : ''
       }
     });
   } catch (error) {
@@ -354,16 +354,16 @@ async function startServer() {
   try {
     // Connect to MongoDB
     await connectDB();
-    logger.info('✅ MongoDB connected');
+    logger.info(' MongoDB connected');
 
     // Initialize ChromaDB
     await retrievalService.initialize();
     if (retrievalService.isInitialized) {
-      logger.info('✅ ChromaDB retrieval service initialized');
+      logger.info(' ChromaDB retrieval service initialized');
       const count = await retrievalService.count();
-      logger.info(`📊 ChromaDB has ${count} documents indexed`);
+      logger.info(` ChromaDB has ${count} documents indexed`);
     } else {
-      logger.warn('⚠️ ChromaDB retrieval service failed to initialize');
+      logger.warn(' ChromaDB retrieval service failed to initialize');
       logger.warn(`   Connection error: ${retrievalService.connectionError || 'Unknown'}`);
       logger.warn(`   Make sure ChromaDB is running on ${config.chromaHost || 'http://localhost:8001'}`);
     }
@@ -371,25 +371,25 @@ async function startServer() {
     // Check Ollama availability
     const ollamaHealth = await embeddingService.checkHealth();
     if (ollamaHealth.available) {
-      logger.info(`✅ Ollama available (Model: ${ollamaHealth.embeddingModel})`);
+      logger.info(` Ollama available (Model: ${ollamaHealth.embeddingModel})`);
       if (!ollamaHealth.hasEmbeddingModel) {
-        logger.warn(`⚠️ Embedding model "${ollamaHealth.embeddingModel}" not found. Please run: ollama pull ${ollamaHealth.embeddingModel}`);
+        logger.warn(` Embedding model "${ollamaHealth.embeddingModel}" not found. Please run: ollama pull ${ollamaHealth.embeddingModel}`);
       }
     } else {
-      logger.warn(`⚠️ Ollama unavailable: ${ollamaHealth.error || 'Unknown error'}`);
+      logger.warn(` Ollama unavailable: ${ollamaHealth.error || 'Unknown error'}`);
     }
 
     // Start server
     server = app.listen(PORT, () => {
       logger.info('='.repeat(60));
-      logger.info(` 🛡️ ${config.systemName} v${config.systemVersion}`);
-      logger.info(` 🚀 Server running on port ${PORT}`);
-      logger.info(` 🌍 Environment: ${config.nodeEnv}`);
-      logger.info(` 📚 API Version: ${API_VERSION}`);
-      logger.info(` ❤️ Health: http://localhost:${PORT}/health`);
-      logger.info(` 📖 API Docs: http://localhost:${PORT}/api/${API_VERSION}`);
+      logger.info(` ${config.systemName} v${config.systemVersion}`);
+      logger.info(` Server running on port ${PORT}`);
+      logger.info(` Environment: ${config.nodeEnv}`);
+      logger.info(` API Version: ${API_VERSION}`);
+      logger.info(` Health: http://localhost:${PORT}/health`);
+      logger.info(` API Docs: http://localhost:${PORT}/api/${API_VERSION}`);
       logger.info('');
-      logger.info(' 📁 Incident Management Endpoints:');
+      logger.info(' Incident Management Endpoints:');
       logger.info(`   • /api/${API_VERSION}/incidents  - Incident cases`);
       logger.info(`   • /api/${API_VERSION}/evidence   - Digital evidence`);
       logger.info(`   • /api/${API_VERSION}/custody    - Chain of custody`);
@@ -432,7 +432,7 @@ async function startServer() {
     });
 
   } catch (error) {
-    logger.error(`❌ Server startup failed: ${error.message}`);
+    logger.error(` Server startup failed: ${error.message}`);
     logger.error(error.stack);
     process.exit(1);
   }
