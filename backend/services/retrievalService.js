@@ -237,6 +237,89 @@ class RetrievalService {
     logger.warn('deleteDocument not implemented in HTTP service');
     return { success: true };
   }
+  async indexCaseLaw(caseLaw, embedding) {
+  try {
+    const collection = await getCollection();
+    
+    const result = await collection.add({
+      ids: [`case_${caseLaw.caseId}`],
+      embeddings: [embedding],
+      metadatas: [{
+        caseId: caseLaw.caseId,
+        title: caseLaw.title,
+        citation: caseLaw.citation,
+        court: caseLaw.court,
+        actName: caseLaw.actName || '',
+        section: caseLaw.section || '',
+        category: caseLaw.category || '',
+        importance: caseLaw.importance || '',
+        judgmentDate: caseLaw.judgmentDate ? caseLaw.judgmentDate.toISOString() : '',
+        sourceType: 'case_law'
+      }],
+      documents: [caseLaw.embeddingText]
+    });
+    
+    return result.ids[0];
+  } catch (error) {
+    logger.error(`Index case law error: ${error.message}`);
+    throw error;
+  }
+}
+
+
+async updateCaseLaw(caseLaw, embedding) {
+  try {
+    await deleteCaseLaw(caseLaw.vectorId);
+    return await indexCaseLaw(caseLaw, embedding);
+  } catch (error) {
+    logger.error(`Update case law error: ${error.message}`);
+    throw error;
+  }
+}
+
+
+async deleteCaseLaw(vectorId) {
+  try {
+    const collection = await getCollection();
+    await collection.delete({ ids: [vectorId] });
+    return true;
+  } catch (error) {
+    logger.error(`Delete case law error: ${error.message}`);
+    throw error;
+  }
+}
+
+
+async searchCaseLaw(query, options = {}) {
+  try {
+    const { limit = 20, filter = {} } = options;
+    
+    const queryEmbedding = await embeddingService.embedText(query);
+    const collection = await getCollection();
+    
+    const results = await collection.query({
+      queryEmbeddings: [queryEmbedding],
+      nResults: limit,
+      where: {
+        ...filter,
+        sourceType: 'case_law'
+      },
+      include: ['metadatas', 'documents', 'distances']
+    });
+    
+    if (results.ids.length === 0) return [];
+    
+    return results.ids[0].map((id, index) => ({
+      id,
+      metadata: results.metadatas[0][index] || {},
+      document: results.documents[0][index] || '',
+      distance: results.distances[0][index] || 1
+    }));
+  } catch (error) {
+    logger.error(`Search case law error: ${error.message}`);
+    return [];
+  }
+}
 }
 
 module.exports = new RetrievalService();

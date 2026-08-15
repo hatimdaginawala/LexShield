@@ -25,7 +25,7 @@ module.exports = {
     MODERATOR: 'moderator'
   },
 
-  // Document Types - Updated to match your JSON
+  // Document Types
   DOCUMENT_TYPES: {
     ACT: 'Act',
     RULE: 'Rule',
@@ -38,6 +38,120 @@ module.exports = {
     CUSTOM: 'custom'
   },
 
+  // ============================================
+  // INCIDENT MANAGEMENT CONSTANTS
+  // ============================================
+
+  // Incident Types
+  INCIDENT_TYPES: {
+    UNAUTHORIZED_ACCESS: 'unauthorized_access',
+    DATA_BREACH: 'data_breach',
+    PHISHING: 'phishing',
+    MALWARE: 'malware',
+    RANSOMWARE: 'ransomware',
+    IDENTITY_THEFT: 'identity_theft',
+    CYBER_FRAUD: 'cyber_fraud',
+    DDOS: 'ddos',
+    DATA_THEFT: 'data_theft',
+    INSIDER_THREAT: 'insider_threat',
+    SOCIAL_ENGINEERING: 'social_engineering',
+    OTHER: 'other'
+  },
+
+  // Incident Statuses
+  INCIDENT_STATUSES: {
+    OPEN: 'open',
+    UNDER_INVESTIGATION: 'under_investigation',
+    LEGAL_ANALYSIS: 'legal_analysis',
+    COMPLIANCE_REVIEW: 'compliance_review',
+    RESOLVED: 'resolved',
+    CLOSED: 'closed',
+    ARCHIVED: 'archived'
+  },
+
+  // Incident Severity
+  INCIDENT_SEVERITY: {
+    LOW: 'low',
+    MEDIUM: 'medium',
+    HIGH: 'high',
+    CRITICAL: 'critical'
+  },
+
+  // Evidence Types
+  EVIDENCE_TYPES: {
+    LOG_FILE: 'log_file',
+    NETWORK_CAPTURE: 'network_capture',
+    SYSTEM_IMAGE: 'system_image',
+    DISK_IMAGE: 'disk_image',
+    SCREENSHOT: 'screenshot',
+    EMAIL: 'email',
+    DOCUMENT: 'document',
+    DATABASE_EXPORT: 'database_export',
+    BROWSER_ARTIFACT: 'browser_artifact',
+    MOBILE_ARTIFACT: 'mobile_artifact',
+    OTHER: 'other'
+  },
+
+  // Custody Actions
+  CUSTODY_ACTIONS: {
+    COLLECTED: 'collected',
+    UPLOADED: 'uploaded',
+    VIEWED: 'viewed',
+    DOWNLOADED: 'downloaded',
+    TRANSFERRED: 'transferred',
+    VERIFIED: 'verified',
+    EXPORTED: 'exported',
+    ARCHIVED: 'archived'
+  },
+
+  // ============================================
+  // CASE LAW CONSTANTS
+  // ============================================
+
+  CASE_CATEGORIES: {
+    CRIMINAL: 'criminal',
+    CIVIL: 'civil',
+    CONSTITUTIONAL: 'constitutional',
+    ADMINISTRATIVE: 'administrative',
+    CORPORATE: 'corporate',
+    CYBER: 'cyber',
+    OTHER: 'other'
+  },
+
+  CASE_IMPORTANCE: {
+    LANDMARK: 'landmark',
+    SIGNIFICANT: 'significant',
+    ROUTINE: 'routine',
+    OTHER: 'other'
+  },
+
+  CASE_JURISDICTION: {
+    SUPREME_COURT: 'supreme_court',
+    HIGH_COURT: 'high_court',
+    DISTRICT_COURT: 'district_court',
+    TRIBUNAL: 'tribunal',
+    SPECIAL_COURT: 'special_court',
+    OTHER: 'other'
+  },
+
+  CASE_OUTCOMES: {
+    ALLOWED: 'allowed',
+    DISMISSED: 'dismissed',
+    PARTIALLY_ALLOWED: 'partially_allowed',
+    REMANDED: 'remanded',
+    REFERRED: 'referred',
+    OTHER: 'other'
+  },
+
+  PRECEDENT_RELATIONSHIPS: {
+    FOLLOWED: 'followed',
+    OVERRULED: 'overruled',
+    DISTINGUISHED: 'distinguished',
+    REFERRED: 'referred',
+    CONSIDERED: 'considered',
+    CITED: 'cited'
+  },
+
   // Collection Names
   COLLECTIONS: {
     USERS: 'users',
@@ -45,6 +159,10 @@ module.exports = {
     CHAT_HISTORIES: 'chathistories',
     BOOKMARKS: 'bookmarks',
     CASE_LAWS: 'caselaws',
+    INCIDENT_CASES: 'incidentcases',
+    EVIDENCE: 'evidences',
+    CHAIN_OF_CUSTODY: 'chainofcustodies',
+    RISK_ASSESSMENTS: 'riskassessments',
     SYSTEM_LOGS: 'systemlogs'
   },
 
@@ -60,8 +178,8 @@ module.exports = {
 
   // File Upload
   FILE: {
-    MAX_SIZE: 10485760,
-    ALLOWED_EXTENSIONS: ['pdf'],
+    MAX_SIZE: 10485760, // 10MB
+    ALLOWED_EXTENSIONS: ['pdf', 'png', 'jpg', 'jpeg', 'txt', 'log', 'pcap', 'zip'],
     MAX_FILES: 10
   },
 
@@ -90,7 +208,8 @@ module.exports = {
     PASSWORD: /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,}$/,
     PHONE: /^[0-9]{10}$/,
     SECTION: /^[0-9]+[A-Z]?$/i,
-    ACT_YEAR: /^[0-9]{4}$/
+    ACT_YEAR: /^[0-9]{4}$/,
+    SHA256: /^[a-fA-F0-9]{64}$/
   },
 
   // Error Messages
@@ -106,6 +225,8 @@ module.exports = {
     TOKEN_INVALID: 'Invalid token',
     RATE_LIMIT: 'Too many requests, please try again later',
     FILE_TOO_LARGE: 'File size too large',
-    INVALID_FILE_TYPE: 'Invalid file type'
+    INVALID_FILE_TYPE: 'Invalid file type',
+    EVIDENCE_CORRUPTED: 'Evidence integrity check failed - hash mismatch',
+    CUSTODY_CHAIN_BROKEN: 'Chain of custody record cannot be modified'
   }
 };

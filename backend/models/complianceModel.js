@@ -59,6 +59,17 @@ const complianceChecklistSchema = new mongoose.Schema({
     required: true,
     index: true
   },
+  incidentId: {
+  type: mongoose.Schema.Types.ObjectId,
+  ref: 'IncidentCase',
+  index: true,
+  sparse: true
+},
+sourceType: {
+  type: String,
+  enum: ['organization', 'incident'],
+  default: 'organization'
+},
   title: {
     type: String,
     required: true
