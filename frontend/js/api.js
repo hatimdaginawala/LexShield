@@ -2,13 +2,6 @@
  * api.js
  * Single point of contact with the backend. Every other JS file calls
  * through window.Api — never raw fetch().
- *
- * RESPONSE ENVELOPE (confirmed from backend/utils/apiResponse.js):
- *   success : { success:true,  statusCode, message, data, timestamp }
- *   paginated: { success:true, statusCode, message, data, pagination:{page,limit,total,totalPages,hasNext,hasPrevious}, timestamp }
- *   error   : { success:false, statusCode, message, errors?, timestamp }
- *
- * ROUTE PREFIX (confirmed from backend/server.js): /api/v1/*
  */
 (function (window) {
   'use strict';
@@ -46,7 +39,6 @@
     }
   }
 
-  /** Custom error class carrying the backend's statusCode + field errors */
   class ApiError extends Error {
     constructor(message, statusCode, errors) {
       super(message);
@@ -56,11 +48,6 @@
     }
   }
 
-  /**
-   * Core request function.
-   * @param {string} path - path relative to API_BASE, e.g. '/chats'
-   * @param {object} options - { method, body, isForm, params, skipAuth, rawResponse }
-   */
   async function request(path, options) {
     options = options || {};
     const method = options.method || 'GET';
@@ -93,7 +80,6 @@
       throw new ApiError('Unable to reach the server. Check your connection and try again.', 0);
     }
 
-    // File download endpoints (export as markdown/json) return raw content, not the JSON envelope
     if (options.rawResponse) {
       if (!response.ok) throw new ApiError('Export failed', response.status);
       return response;
@@ -126,7 +112,6 @@
     return payload;
   }
 
-  /** Deduplicates concurrent refresh attempts when multiple requests 401 at once */
   async function tryRefreshToken() {
     const refreshToken = localStorage.getItem(REFRESH_KEY);
     if (!refreshToken) return false;
@@ -300,6 +285,97 @@
       getSettings: () => request('/admin/settings'),
       updateSettings: (settings) => request('/admin/settings', { method: 'PUT', body: settings }),
       getLogs: (params) => request('/admin/logs', { params })
+    },
+
+    // ---- INCIDENT MANAGEMENT ----
+    incidents: {
+      list: (params) => request('/incidents', { params }),
+      create: (payload) => request('/incidents', { method: 'POST', body: payload }),
+      get: (id) => request(`/incidents/${id}`),
+      getByCaseId: (caseId) => request(`/incidents/case/${caseId}`),
+      update: (id, payload) => request(`/incidents/${id}`, { method: 'PUT', body: payload }),
+      delete: (id) => request(`/incidents/${id}`, { method: 'DELETE' }),
+      updateStatus: (id, status, notes) => request(`/incidents/${id}/status`, { method: 'PUT', body: { status, notes } }),
+      updateSeverity: (id, severity) => request(`/incidents/${id}/severity`, { method: 'PUT', body: { severity } }),
+      assign: (id, assignedTo) => request(`/incidents/${id}/assign`, { method: 'PUT', body: { assignedTo } }),
+      addTeamMember: (id, userId, role) => request(`/incidents/${id}/team`, { method: 'POST', body: { userId, role } }),
+      removeTeamMember: (id, userId) => request(`/incidents/${id}/team/${userId}`, { method: 'DELETE' }),
+      getTimeline: (id) => request(`/incidents/${id}/timeline`),
+      getStats: () => request('/incidents/stats')
+    },
+
+    // ---- EVIDENCE MANAGEMENT ----
+    evidence: {
+      list: (incidentId, params) => request(`/evidence/incident/${incidentId}`, { params }),
+      get: (id) => request(`/evidence/${id}`),
+      getByEvidenceId: (evidenceId) => request(`/evidence/evid/${evidenceId}`),
+      update: (id, payload) => request(`/evidence/${id}`, { method: 'PUT', body: payload }),
+      delete: (id) => request(`/evidence/${id}`, { method: 'DELETE' }),
+      permanentDelete: (id) => request(`/evidence/${id}/permanent`, { method: 'DELETE' }),
+      upload: (formData) => request('/evidence', { method: 'POST', body: formData, isForm: true }),
+      verify: (id) => request(`/evidence/${id}/verify`),
+      download: (id) => request(`/evidence/${id}/download`, { rawResponse: true }),
+      transfer: (id, toUserId, reason, notes) => request(`/evidence/${id}/transfer`, { 
+        method: 'POST', 
+        body: { toUserId, reason, notes } 
+      }),
+      getTypes: () => request('/evidence/types'),
+      getStats: (incidentId) => request(`/evidence/incident/${incidentId}/stats`)
+    },
+
+    // ---- CHAIN OF CUSTODY ----
+    custody: {
+      history: (evidenceId, params) => request(`/custody/evidence/${evidenceId}`, { params }),
+      timeline: (evidenceId) => request(`/custody/evidence/${evidenceId}/timeline`),
+      stats: (evidenceId) => request(`/custody/evidence/${evidenceId}/stats`),
+      verify: (evidenceId) => request(`/custody/evidence/${evidenceId}/verify`),
+      export: (evidenceId, format) => request(`/custody/evidence/${evidenceId}/export`, { 
+        params: { format }, 
+        rawResponse: true 
+      }),
+      createViewEvent: (evidenceId, reason) => request(`/custody/evidence/${evidenceId}/view`, { 
+        method: 'POST', 
+        body: { reason } 
+      }),
+      getEvent: (eventId) => request(`/custody/event/${eventId}`),
+      getIssues: () => request('/custody/issues')
+    },
+
+    // ---- LEGAL ANALYSIS ----
+    analysis: {
+      run: (incidentId, options) => request(`/analysis/${incidentId}`, { 
+        method: 'POST', 
+        body: options || {} 
+      }),
+      get: (incidentId) => request(`/analysis/${incidentId}`),
+      getById: (id) => request(`/analysis/id/${id}`),
+      getCitations: (id) => request(`/analysis/${id}/citations`),
+      export: (id, format) => request(`/analysis/${id}/export`, { 
+        params: { format }, 
+        rawResponse: true 
+      }),
+      search: (params) => request('/analysis/search', { params }),
+      compare: (id1, id2) => request(`/analysis/compare/${id1}/${id2}`)
+    },
+
+    // ---- RISK ASSESSMENT ----
+    risk: {
+      create: (incidentId, payload) => request(`/risk/${incidentId}`, { method: 'POST', body: payload }),
+      getByIncident: (incidentId) => request(`/risk/${incidentId}`),
+      getById: (id) => request(`/risk/id/${id}`),
+      update: (id, payload) => request(`/risk/${id}`, { method: 'PUT', body: payload }),
+      review: (id, notes) => request(`/risk/${id}/review`, { method: 'PUT', body: { notes } }),
+      approve: (id, notes) => request(`/risk/${id}/approve`, { method: 'PUT', body: { notes } }),
+      archive: (id) => request(`/risk/${id}/archive`, { method: 'PUT' }),
+      delete: (id) => request(`/risk/${id}`, { method: 'DELETE' }),
+      getStats: () => request('/risk/stats'),
+      getRecommendations: (incidentId) => request(`/risk/${incidentId}/recommendations`),
+      updateRecommendation: (assessmentId, recommendationId, status) => 
+        request(`/risk/${assessmentId}/recommendations/${recommendationId}`, { 
+          method: 'PUT', 
+          body: { status } 
+        }),
+      calculate: (incidentId) => request(`/risk/${incidentId}/calculate`)
     },
 
     // ---- System health ----

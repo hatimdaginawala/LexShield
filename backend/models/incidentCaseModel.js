@@ -170,7 +170,36 @@ const incidentCaseSchema = new mongoose.Schema({
   updatedBy: {
     type: mongoose.Schema.Types.ObjectId,
     ref: 'User'
-  }
+  },
+    legalAnalysisId: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'LegalAnalysis',
+    index: true,
+    sparse: true
+  },
+  legalAnalysisHistory: [{
+    analysisId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'LegalAnalysis'
+    },
+    createdAt: {
+      type: Date,
+      default: Date.now
+    },
+    version: Number
+  }],
+  riskAssessmentId: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'RiskAssessment',
+    index: true,
+    sparse: true
+  },
+  complianceId: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'ComplianceChecklist',
+    index: true,
+    sparse: true
+  },
 }, {
   timestamps: true,
   toJSON: { virtuals: true },

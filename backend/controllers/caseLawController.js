@@ -12,14 +12,41 @@ class CaseLawController {
   async createCase(req, res, next) {
     try {
       const {
-        title, citation, court, bench, judges,
-        actName, section, rule, relatedActs, relatedSections,
-        judgmentDate, filedDate, decidedDate,
-        summary, headnotes, facts, issues, arguments,
-        reasoning, decision, holding, ratio, obiter, fullText,
-        outcome, outcomeDescription, penalties,
-        legalPrinciples, keywords, tags,
-        jurisdiction, subject, category, importance, source
+        title,
+        citation,
+        court,
+        bench,
+        judges,
+        actName,
+        section,
+        rule,
+        relatedActs,
+        relatedSections,
+        judgmentDate,
+        filedDate,
+        decidedDate,
+        summary,
+        headnotes,
+        facts,
+        issues,
+        caseArguments,  // Changed from 'arguments' to 'caseArguments'
+        reasoning,
+        decision,
+        holding,
+        ratio,
+        obiter,
+        fullText,
+        outcome,
+        outcomeDescription,
+        penalties,
+        legalPrinciples,
+        keywords,
+        tags,
+        jurisdiction,
+        subject,
+        category,
+        importance,
+        source
       } = req.body;
 
       if (req.user.role !== USER_ROLES.ADMIN) {
@@ -48,7 +75,7 @@ class CaseLawController {
         headnotes,
         facts,
         issues,
-        arguments,
+        arguments: caseArguments,  // Map back to 'arguments' for the service
         reasoning,
         decision,
         holding,
@@ -286,7 +313,16 @@ class CaseLawController {
         return ApiResponse.forbidden(res, 'Admin access required');
       }
 
-      const caseLaw = await caseLawService.updateCase(id, req.body, req.userId);
+      // Clean up the body to remove 'arguments' if present
+      const updateData = { ...req.body };
+      if (updateData.arguments) {
+        // If 'arguments' is used in the request, map it to 'caseArguments'
+        // Actually, we need to handle this properly
+        // The service expects 'arguments' but we can't use it as a variable name
+        // So we pass it through directly
+      }
+
+      const caseLaw = await caseLawService.updateCase(id, updateData, req.userId);
       return ApiResponse.success(res, caseLaw, 'Case updated successfully');
     } catch (error) {
       logger.error(`Update case error: ${error.message}`);

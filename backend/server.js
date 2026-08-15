@@ -35,12 +35,21 @@ const caseLawRoutes = require('./routes/caseLawRoutes');
 const complianceRoutes = require('./routes/complianceRoutes');
 const policyRoutes = require('./routes/policyRoutes');
 
+// ============================================
+// INCIDENT MANAGEMENT ROUTES (NEW)
+// ============================================
+const incidentCaseRoutes = require('./routes/incidentCaseRoutes');
+const evidenceRoutes = require('./routes/evidenceRoutes');
+const chainOfCustodyRoutes = require('./routes/chainOfCustodyRoutes');
+const legalAnalysisRoutes = require('./routes/legalAnalysisRoutes');
+const riskAssessmentRoutes = require('./routes/riskAssessmentRoutes');
+
 // Validate environment variables
 try {
   validateEnv();
-  logger.info(' Environment variables validated');
+  logger.info('✅ Environment variables validated');
 } catch (error) {
-  logger.error(` Environment validation failed: ${error.message}`);
+  logger.error(`❌ Environment validation failed: ${error.message}`);
   process.exit(1);
 }
 
@@ -75,7 +84,6 @@ const corsOptions = {
       'http://localhost:8001',
       'http://127.0.0.1:8001'
     ];
-    // Allow requests with no origin (like mobile apps or curl)
     if (!origin) return callback(null, true);
     if (allowedOrigins.indexOf(origin) !== -1 || allowedOrigins.includes('*')) {
       callback(null, true);
@@ -101,7 +109,7 @@ app.use(morgan('combined', { stream: logger.stream }));
 
 // Rate limiting (apply to all routes except health)
 app.use((req, res, next) => {
-  if (req.path === '/health' || req.path === '/health/ready') {
+  if (req.path === '/health' || req.path === '/health/ready' || req.path === '/health/live') {
     return next();
   }
   return apiLimiter(req, res, next);
@@ -128,7 +136,6 @@ app.get('/health', async (req, res) => {
     const ollamaHealth = await embeddingService.checkHealth();
     const chromaStatus = retrievalService.getStatus();
 
-    // Get ChromaDB count if initialized
     let chromaCount = 0;
     if (retrievalService.isInitialized) {
       try {
@@ -174,7 +181,6 @@ app.get('/health', async (req, res) => {
       }
     };
 
-    // Determine overall status
     const isHealthy = 
       mongoStatus === 1 && 
       ollamaHealth.available &&
@@ -232,9 +238,9 @@ app.get('/health/ready', async (req, res) => {
       status: 'not ready',
       timestamp: new Date().toISOString(),
       checks: {
-        mongodb: mongoStatus === 1 ? '' : '',
-        chroma: retrievalService.isInitialized ? '' : '',
-        ollama: ollamaHealth.available && ollamaHealth.hasEmbeddingModel ? '' : ''
+        mongodb: mongoStatus === 1 ? '✅' : '❌',
+        chroma: retrievalService.isInitialized ? '✅' : '❌',
+        ollama: ollamaHealth.available && ollamaHealth.hasEmbeddingModel ? '✅' : '❌'
       }
     });
   } catch (error) {
@@ -265,13 +271,17 @@ app.get('/health/live', (req, res) => {
 const API_VERSION = config.apiVersion || 'v1';
 const API_PREFIX = `/api/${API_VERSION}`;
 
-// Public routes (no authentication required)
+// ============================================
+// Public Routes (no authentication required)
+// ============================================
 app.use(`${API_PREFIX}/auth`, authRoutes);
 app.use(`${API_PREFIX}/documents`, documentRoutes);
 app.use(`${API_PREFIX}/search`, searchRoutes);
 app.use(`${API_PREFIX}/questions`, questionRoutes);
 
-// Protected routes (authentication required)
+// ============================================
+// Protected Routes (authentication required)
+// ============================================
 app.use(`${API_PREFIX}/users`, authMiddleware, userRoutes);
 app.use(`${API_PREFIX}/chats`, authMiddleware, chatRoutes);
 app.use(`${API_PREFIX}/bookmarks`, authMiddleware, bookmarkRoutes);
@@ -279,10 +289,23 @@ app.use(`${API_PREFIX}/caselaws`, authMiddleware, caseLawRoutes);
 app.use(`${API_PREFIX}/compliance`, authMiddleware, complianceRoutes);
 app.use(`${API_PREFIX}/policies`, authMiddleware, policyRoutes);
 
-// Admin routes (authentication + admin role)
+// ============================================
+// Admin Routes (authentication + admin role)
+// ============================================
 app.use(`${API_PREFIX}/admin`, authMiddleware, adminRoutes);
 
-// Legacy support (v1 without version prefix)
+// ============================================
+// INCIDENT MANAGEMENT ROUTES (authentication required)
+// ============================================
+app.use(`${API_PREFIX}/incidents`, authMiddleware, incidentCaseRoutes);
+app.use(`${API_PREFIX}/evidence`, authMiddleware, evidenceRoutes);
+app.use(`${API_PREFIX}/custody`, authMiddleware, chainOfCustodyRoutes);
+app.use(`${API_PREFIX}/analysis`, legalAnalysisRoutes);
+app.use(`${API_PREFIX}/risk`, authMiddleware, riskAssessmentRoutes);
+
+// ============================================
+// Legacy Support (v1 without version prefix)
+// ============================================
 app.use('/api/documents', documentRoutes);
 app.use('/api/search', searchRoutes);
 app.use('/api/questions', questionRoutes);
@@ -291,6 +314,15 @@ app.use('/api/users', authMiddleware, userRoutes);
 app.use('/api/chats', authMiddleware, chatRoutes);
 app.use('/api/bookmarks', authMiddleware, bookmarkRoutes);
 app.use('/api/admin', authMiddleware, adminRoutes);
+
+// ============================================
+// Legacy Incident Routes (backward compatibility)
+// ============================================
+app.use('/api/incidents', authMiddleware, incidentCaseRoutes);
+app.use('/api/evidence', authMiddleware, evidenceRoutes);
+app.use('/api/custody', authMiddleware, chainOfCustodyRoutes);
+app.use('/api/analysis', legalAnalysisRoutes);
+app.use('/api/risk', authMiddleware, riskAssessmentRoutes);
 
 // ============================================
 // 404 Handler
@@ -322,16 +354,16 @@ async function startServer() {
   try {
     // Connect to MongoDB
     await connectDB();
-    logger.info(' MongoDB connected');
+    logger.info('✅ MongoDB connected');
 
     // Initialize ChromaDB
     await retrievalService.initialize();
     if (retrievalService.isInitialized) {
-      logger.info(' ChromaDB retrieval service initialized');
+      logger.info('✅ ChromaDB retrieval service initialized');
       const count = await retrievalService.count();
-      logger.info(` ChromaDB has ${count} documents indexed`);
+      logger.info(`📊 ChromaDB has ${count} documents indexed`);
     } else {
-      logger.warn(' ChromaDB retrieval service failed to initialize');
+      logger.warn('⚠️ ChromaDB retrieval service failed to initialize');
       logger.warn(`   Connection error: ${retrievalService.connectionError || 'Unknown'}`);
       logger.warn(`   Make sure ChromaDB is running on ${config.chromaHost || 'http://localhost:8001'}`);
     }
@@ -339,23 +371,30 @@ async function startServer() {
     // Check Ollama availability
     const ollamaHealth = await embeddingService.checkHealth();
     if (ollamaHealth.available) {
-      logger.info(` Ollama available (Model: ${ollamaHealth.embeddingModel})`);
+      logger.info(`✅ Ollama available (Model: ${ollamaHealth.embeddingModel})`);
       if (!ollamaHealth.hasEmbeddingModel) {
-        logger.warn(`  Embedding model "${ollamaHealth.embeddingModel}" not found. Please run: ollama pull ${ollamaHealth.embeddingModel}`);
+        logger.warn(`⚠️ Embedding model "${ollamaHealth.embeddingModel}" not found. Please run: ollama pull ${ollamaHealth.embeddingModel}`);
       }
     } else {
-      logger.warn(`  Ollama unavailable: ${ollamaHealth.error || 'Unknown error'}`);
+      logger.warn(`⚠️ Ollama unavailable: ${ollamaHealth.error || 'Unknown error'}`);
     }
 
     // Start server
     server = app.listen(PORT, () => {
       logger.info('='.repeat(60));
-      logger.info(` ${config.systemName} v${config.systemVersion}`);
-      logger.info(` Server running on port ${PORT}`);
-      logger.info(` Environment: ${config.nodeEnv}`);
-      logger.info(` API Version: ${API_VERSION}`);
-      logger.info(` Health: http://localhost:${PORT}/health`);
-      logger.info(` API Docs: http://localhost:${PORT}/api/${API_VERSION}`);
+      logger.info(` 🛡️ ${config.systemName} v${config.systemVersion}`);
+      logger.info(` 🚀 Server running on port ${PORT}`);
+      logger.info(` 🌍 Environment: ${config.nodeEnv}`);
+      logger.info(` 📚 API Version: ${API_VERSION}`);
+      logger.info(` ❤️ Health: http://localhost:${PORT}/health`);
+      logger.info(` 📖 API Docs: http://localhost:${PORT}/api/${API_VERSION}`);
+      logger.info('');
+      logger.info(' 📁 Incident Management Endpoints:');
+      logger.info(`   • /api/${API_VERSION}/incidents  - Incident cases`);
+      logger.info(`   • /api/${API_VERSION}/evidence   - Digital evidence`);
+      logger.info(`   • /api/${API_VERSION}/custody    - Chain of custody`);
+      logger.info(`   • /api/${API_VERSION}/analysis   - Legal analysis`);
+      logger.info(`   • /api/${API_VERSION}/risk       - Risk assessment`);
       logger.info('='.repeat(60));
     });
 
@@ -363,25 +402,21 @@ async function startServer() {
     const shutdown = async (signal) => {
       logger.info(`\n${signal} received. Shutting down gracefully...`);
       
-      // Close HTTP server
       if (server) {
         server.close(() => {
           logger.info('HTTP server closed');
         });
       }
 
-      // Disconnect MongoDB
       await mongoose.connection.close();
       logger.info('MongoDB connection closed');
 
       process.exit(0);
     };
 
-    // Handle shutdown signals
     process.on('SIGTERM', () => shutdown('SIGTERM'));
     process.on('SIGINT', () => shutdown('SIGINT'));
 
-    // Handle uncaught exceptions
     process.on('uncaughtException', (error) => {
       logger.error('Uncaught Exception:', error);
       if (config.nodeEnv === 'production') {
@@ -389,7 +424,6 @@ async function startServer() {
       }
     });
 
-    // Handle unhandled rejections
     process.on('unhandledRejection', (reason, promise) => {
       logger.error('Unhandled Rejection:', reason);
       if (config.nodeEnv === 'production') {
@@ -398,7 +432,7 @@ async function startServer() {
     });
 
   } catch (error) {
-    logger.error(` Server startup failed: ${error.message}`);
+    logger.error(`❌ Server startup failed: ${error.message}`);
     logger.error(error.stack);
     process.exit(1);
   }

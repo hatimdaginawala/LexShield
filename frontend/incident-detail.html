@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Incident Details · LexShield AI</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.css">
+
+<link rel="stylesheet" href="css/variables.css">
+<link rel="stylesheet" href="css/reset.css">
+<link rel="stylesheet" href="css/layout.css">
+<link rel="stylesheet" href="css/sidebar.css">
+<link rel="stylesheet" href="css/navbar.css">
+<link rel="stylesheet" href="css/buttons.css">
+<link rel="stylesheet" href="css/forms.css">
+<link rel="stylesheet" href="css/cards.css">
+<link rel="stylesheet" href="css/tables.css">
+<link rel="stylesheet" href="css/modals.css">
+<link rel="stylesheet" href="css/utilities.css">
+<link rel="stylesheet" href="css/responsive.css">
+<link rel="stylesheet" href="css/dark-mode.css">
+
+<script>window.APP_CONFIG = { apiBaseUrl: 'http://localhost:5000/api/v1' };</script>
+<script src="js/theme.js"></script>
+</head>
+<body>
+
+<div class="app-shell">
+  <div id="sidebar-root" class="app-sidebar"></div>
+  <div id="topnav-root" class="app-topnav"></div>
+
+  <main class="app-main">
+    <div class="page-container">
+
+      <!-- Header -->
+      <div class="page-header">
+        <div>
+          <button type="button" id="back-to-incidents-btn" class="btn btn--ghost btn--sm mb-2">
+            <i class="fa-solid fa-arrow-left"></i> All incidents
+          </button>
+          <h1 class="page-header__title" id="incident-detail-title">Incident</h1>
+          <div class="flex items-center gap-2 mt-1 flex-wrap">
+            <span id="incident-detail-id" class="text-sm text-secondary"></span>
+            <span id="incident-detail-status" class="badge badge--neutral"></span>
+            <span id="incident-detail-severity" class="badge badge--neutral"></span>
+          </div>
+        </div>
+        <div class="page-header__actions">
+          <button type="button" id="incident-edit-btn" class="btn btn--outline btn--sm">
+            <i class="fa-solid fa-pen"></i> Edit
+          </button>
+          <button type="button" id="incident-export-btn" class="btn btn--outline btn--sm">
+            <i class="fa-solid fa-download"></i> Export
+          </button>
+          <button type="button" id="incident-delete-btn" class="btn btn--danger-outline btn--icon btn--sm">
+            <i class="fa-solid fa-trash"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Tabs -->
+      <div class="card mb-6">
+        <div class="flex gap-2 border-bottom" style="border-bottom:1px solid var(--color-border); overflow-x:auto;">
+          <button type="button" class="btn btn--ghost incident-tab is-active" data-tab="overview">
+            <i class="fa-solid fa-info-circle"></i> Overview
+          </button>
+          <button type="button" class="btn btn--ghost incident-tab" data-tab="evidence">
+            <i class="fa-solid fa-file-shield"></i> Evidence
+          </button>
+          <button type="button" class="btn btn--ghost incident-tab" data-tab="custody">
+            <i class="fa-solid fa-link"></i> Chain of Custody
+          </button>
+          <button type="button" class="btn btn--ghost incident-tab" data-tab="legal">
+            <i class="fa-solid fa-scale-balanced"></i> Legal Analysis
+          </button>
+          <button type="button" class="btn btn--ghost incident-tab" data-tab="risk">
+            <i class="fa-solid fa-triangle-exclamation"></i> Risk Assessment
+          </button>
+          <button type="button" class="btn btn--ghost incident-tab" data-tab="compliance">
+            <i class="fa-solid fa-list-check"></i> Compliance
+          </button>
+          <button type="button" class="btn btn--ghost incident-tab" data-tab="report">
+            <i class="fa-solid fa-file-lines"></i> Report
+          </button>
+        </div>
+      </div>
+
+      <!-- Tab Content: Overview -->
+      <div id="tab-overview" class="incident-tab-content">
+        <div id="incident-overview-content">
+          <div class="page-loader"><div class="spinner"></div> Loading incident…</div>
+        </div>
+      </div>
+
+      <!-- Tab Content: Evidence -->
+      <div id="tab-evidence" class="incident-tab-content hidden">
+        <div class="flex justify-between items-center mb-4">
+          <h3>Evidence</h3>
+          <button type="button" id="upload-evidence-btn" class="btn btn--primary btn--sm">
+            <i class="fa-solid fa-upload"></i> Upload Evidence
+          </button>
+        </div>
+        <div id="evidence-list"></div>
+      </div>
+
+      <!-- Tab Content: Chain of Custody -->
+      <div id="tab-custody" class="incident-tab-content hidden">
+        <h3 class="mb-4">Chain of Custody Timeline</h3>
+        <div id="custody-timeline"></div>
+      </div>
+
+      <!-- Tab Content: Legal Analysis -->
+      <div id="tab-legal" class="incident-tab-content hidden">
+        <div class="flex justify-between items-center mb-4">
+          <h3>Legal Impact Analysis</h3>
+          <button type="button" id="run-legal-analysis-btn" class="btn btn--primary btn--sm">
+            <i class="fa-solid fa-scale-balanced"></i> Run Analysis
+          </button>
+        </div>
+        <div id="legal-analysis-content">
+          <div class="empty-state">
+            <i class="fa-regular fa-scale-balanced empty-state__icon"></i>
+            <div class="empty-state__title">No legal analysis yet</div>
+            <div class="empty-state__message">Run a legal analysis to identify applicable laws and obligations.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab Content: Risk Assessment -->
+      <div id="tab-risk" class="incident-tab-content hidden">
+        <div class="flex justify-between items-center mb-4">
+          <h3>Risk Assessment</h3>
+          <button type="button" id="run-risk-assessment-btn" class="btn btn--primary btn--sm">
+            <i class="fa-solid fa-triangle-exclamation"></i> Run Assessment
+          </button>
+        </div>
+        <div id="risk-assessment-content">
+          <div class="empty-state">
+            <i class="fa-regular fa-triangle-exclamation empty-state__icon"></i>
+            <div class="empty-state__title">No risk assessment yet</div>
+            <div class="empty-state__message">Run a risk assessment to evaluate impact and likelihood.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab Content: Compliance -->
+      <div id="tab-compliance" class="incident-tab-content hidden">
+        <h3 class="mb-4">Compliance Checklist</h3>
+        <div id="compliance-content">
+          <div class="empty-state">
+            <i class="fa-regular fa-list-check empty-state__icon"></i>
+            <div class="empty-state__title">No compliance checklist linked</div>
+            <div class="empty-state__message">Generate or link a compliance checklist for this incident.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab Content: Report -->
+      <div id="tab-report" class="incident-tab-content hidden">
+        <h3 class="mb-4">Incident Report</h3>
+        <div id="report-content">
+          <div class="empty-state">
+            <i class="fa-regular fa-file-lines empty-state__icon"></i>
+            <div class="empty-state__title">No report generated</div>
+            <div class="empty-state__message">Generate a comprehensive report for this incident.</div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </main>
+</div>
+
+<!-- Upload Evidence Modal -->
+<div class="modal-backdrop" id="upload-evidence-modal-backdrop">
+  <div class="modal modal--lg">
+    <div class="modal__header">
+      <div>
+        <div class="modal__title">Upload Evidence</div>
+        <div class="modal__subtitle">Upload digital evidence for this incident. SHA-256 hash will be calculated server-side.</div>
+      </div>
+      <button type="button" class="modal__close" id="upload-evidence-modal-close"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <form id="upload-evidence-form" enctype="multipart/form-data">
+      <div class="modal__body">
+        <div class="form-group">
+          <label class="form-label" for="evidence-name">Evidence Name <span class="text-danger">*</span></label>
+          <input type="text" id="evidence-name" class="form-control" placeholder="e.g. Network Logs - Oct 15" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="evidence-description">Description <span class="text-danger">*</span></label>
+          <textarea id="evidence-description" class="form-control" rows="2" placeholder="Describe this evidence…" required></textarea>
+        </div>
+        <div class="grid grid-cols-2">
+          <div class="form-group">
+            <label class="form-label" for="evidence-type">Evidence Type <span class="text-danger">*</span></label>
+            <div class="select-wrap">
+              <select id="evidence-type" class="form-control" required>
+                <option value="">Select type…</option>
+                <option value="log_file">Log File</option>
+                <option value="network_capture">Network Capture</option>
+                <option value="system_image">System Image</option>
+                <option value="disk_image">Disk Image</option>
+                <option value="screenshot">Screenshot</option>
+                <option value="email">Email</option>
+                <option value="document">Document</option>
+                <option value="database_export">Database Export</option>
+                <option value="browser_artifact">Browser Artifact</option>
+                <option value="mobile_artifact">Mobile Artifact</option>
+                <option value="other">Other</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="evidence-file">File <span class="text-danger">*</span></label>
+            <input type="file" id="evidence-file" class="form-control" style="padding-top:6px;" required>
+            <div class="form-hint">Max 10MB. Supported: PDF, PNG, JPG, TXT, LOG, PCAP, ZIP</div>
+          </div>
+        </div>
+        <div class="form-group" style="margin-bottom:0;">
+          <label class="form-label" for="evidence-source">Source</label>
+          <div class="select-wrap">
+            <select id="evidence-source" class="form-control">
+              <option value="user">User Upload</option>
+              <option value="system_log">System Log</option>
+              <option value="network">Network</option>
+              <option value="endpoint">Endpoint</option>
+              <option value="cloud">Cloud</option>
+              <option value="mobile">Mobile</option>
+              <option value="email">Email</option>
+              <option value="other">Other</option>
+            </select>
+          </div>
+        </div>
+      </div>
+      <div class="modal__footer">
+        <button type="button" class="btn btn--ghost" onclick="document.getElementById('upload-evidence-modal-backdrop').classList.remove('is-open')">Cancel</button>
+        <button type="submit" id="evidence-upload-btn" class="btn btn--primary">
+          <span class="btn__spinner"></span>
+          Upload
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script src="js/utils.js"></script>
+<script src="js/validators.js"></script>
+<script src="js/api.js"></script>
+<script src="js/notifications.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<script src="js/auth.js"></script>
+<script src="js/sidebar.js"></script>
+<script src="js/navbar.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/dompurify@3.1.5/dist/purify.min.js"></script>
+<script src="js/incident-detail.js"></script>
+</body>
+</html>

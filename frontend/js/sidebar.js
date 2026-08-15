@@ -14,40 +14,48 @@
   const { el, qs } = window.Utils;
   const COLLAPSE_KEY = 'cla_sidebar_collapsed';
 
-  const NAV_GROUPS = [
-    {
-      label: 'Workspace',
-      items: [
-        { page: 'dashboard.html', icon: 'fa-solid fa-gauge', label: 'Dashboard' },
-        { page: 'chat.html', icon: 'fa-solid fa-comments', label: 'AI Chat' },
-        { page: 'search.html', icon: 'fa-solid fa-magnifying-glass', label: 'Search' }
-      ]
-    },
-    {
-      label: 'Legal Tools',
-      items: [
-        { page: 'policies.html', icon: 'fa-solid fa-file-shield', label: 'Policy Generator' },
-        { page: 'compliance.html', icon: 'fa-solid fa-list-check', label: 'Compliance Checklist' },
-        { page: 'caselaw.html', icon: 'fa-solid fa-scale-balanced', label: 'Case Law' },
-        { page: 'documents.html', icon: 'fa-solid fa-file-pdf', label: 'Documents', role: 'admin' }
-      ]
-    },
-    {
-      label: 'My Activity',
-      items: [
-        { page: 'history.html', icon: 'fa-solid fa-clock-rotate-left', label: 'History' },
-        { page: 'bookmarks.html', icon: 'fa-solid fa-bookmark', label: 'Bookmarks' }
-      ]
-    },
-    {
-      label: 'Account',
-      items: [
-        { page: 'profile.html', icon: 'fa-solid fa-user', label: 'Profile' },
-        { page: 'admin.html', icon: 'fa-solid fa-shield-halved', label: 'Admin', role: 'admin' },
-        { page: 'settings.html', icon: 'fa-solid fa-gear', label: 'Settings' }
-      ]
-    }
-  ];
+// In sidebar.js, update NAV_GROUPS:
+
+const NAV_GROUPS = [
+  {
+    label: 'Workspace',
+    items: [
+      { page: 'dashboard.html', icon: 'fa-solid fa-gauge', label: 'Dashboard' },
+      { page: 'chat.html', icon: 'fa-solid fa-comments', label: 'AI Chat' },
+      { page: 'search.html', icon: 'fa-solid fa-magnifying-glass', label: 'Search' }
+    ]
+  },
+  {
+    label: 'Security Operations',  // NEW GROUP
+    items: [
+      { page: 'incidents.html', icon: 'fa-solid fa-shield-halved', label: 'Incidents' }
+    ]
+  },
+  {
+    label: 'Legal Tools',
+    items: [
+      { page: 'policies.html', icon: 'fa-solid fa-file-shield', label: 'Policy Generator' },
+      { page: 'compliance.html', icon: 'fa-solid fa-list-check', label: 'Compliance Checklist' },
+      { page: 'caselaw.html', icon: 'fa-solid fa-scale-balanced', label: 'Case Law' },
+      { page: 'documents.html', icon: 'fa-solid fa-file-pdf', label: 'Documents', role: 'admin' }
+    ]
+  },
+  {
+    label: 'My Activity',
+    items: [
+      { page: 'history.html', icon: 'fa-solid fa-clock-rotate-left', label: 'History' },
+      { page: 'bookmarks.html', icon: 'fa-solid fa-bookmark', label: 'Bookmarks' }
+    ]
+  },
+  {
+    label: 'Account',
+    items: [
+      { page: 'profile.html', icon: 'fa-solid fa-user', label: 'Profile' },
+      { page: 'admin.html', icon: 'fa-solid fa-shield-halved', label: 'Admin', role: 'admin' },
+      { page: 'settings.html', icon: 'fa-solid fa-gear', label: 'Settings' }
+    ]
+  }
+];
 
   function buildLink(item, currentPage) {
     const isActive = item.page === currentPage;

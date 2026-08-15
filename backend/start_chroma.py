@@ -52,6 +52,10 @@ def create_collection():
     except Exception as e:
         return jsonify({"error": str(e)}), 500
 
+@app.route('/api/v2/heartbeat', methods=['GET'])
+def heartbeat_v2():
+    return jsonify({"status": "ok"})    
+
 @app.route('/api/v2/collections/<collection_name>/add', methods=['POST'])
 def add_vectors(collection_name):
     data = request.json

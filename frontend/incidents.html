@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Incidents · LexShield AI</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.css">
+
+<link rel="stylesheet" href="css/variables.css">
+<link rel="stylesheet" href="css/reset.css">
+<link rel="stylesheet" href="css/layout.css">
+<link rel="stylesheet" href="css/sidebar.css">
+<link rel="stylesheet" href="css/navbar.css">
+<link rel="stylesheet" href="css/buttons.css">
+<link rel="stylesheet" href="css/forms.css">
+<link rel="stylesheet" href="css/cards.css">
+<link rel="stylesheet" href="css/tables.css">
+<link rel="stylesheet" href="css/modals.css">
+<link rel="stylesheet" href="css/utilities.css">
+<link rel="stylesheet" href="css/responsive.css">
+<link rel="stylesheet" href="css/dark-mode.css">
+
+<script>window.APP_CONFIG = { apiBaseUrl: 'http://localhost:5000/api/v1' };</script>
+<script src="js/theme.js"></script>
+</head>
+<body>
+
+<div class="app-shell">
+  <div id="sidebar-root" class="app-sidebar"></div>
+  <div id="topnav-root" class="app-topnav"></div>
+
+  <main class="app-main">
+    <div class="page-container">
+
+      <!-- List View -->
+      <div id="incident-list-view">
+        <div class="page-header">
+          <div>
+            <div class="page-header__eyebrow">Security Operations</div>
+            <h1 class="page-header__title">Incident Management</h1>
+            <p class="page-header__subtitle">Track and investigate cyber incidents with evidence, legal analysis, and compliance integration.</p>
+          </div>
+          <div class="page-header__actions">
+            <button type="button" id="new-incident-btn" class="btn btn--primary">
+              <i class="fa-solid fa-plus"></i> New Incident
+            </button>
+          </div>
+        </div>
+
+        <!-- Stats -->
+        <div class="grid grid-cols-4 mb-6" id="incident-stat-cards"></div>
+
+        <!-- Filters & Search -->
+        <div class="card mb-6">
+          <div class="flex flex-wrap gap-3" style="align-items:flex-end;">
+            <div class="form-group" style="flex:1; min-width:180px; margin-bottom:0;">
+              <label class="form-label" for="incident-search">Search</label>
+              <input type="text" id="incident-search" class="form-control" placeholder="Search by title, case ID…">
+            </div>
+            <div class="form-group" style="min-width:140px; margin-bottom:0;">
+              <label class="form-label" for="filter-status">Status</label>
+              <div class="select-wrap">
+                <select id="filter-status" class="form-control">
+                  <option value="">All statuses</option>
+                  <option value="open">Open</option>
+                  <option value="under_investigation">Under Investigation</option>
+                  <option value="legal_analysis">Legal Analysis</option>
+                  <option value="compliance_review">Compliance Review</option>
+                  <option value="resolved">Resolved</option>
+                  <option value="closed">Closed</option>
+                  <option value="archived">Archived</option>
+                </select>
+              </div>
+            </div>
+            <div class="form-group" style="min-width:140px; margin-bottom:0;">
+              <label class="form-label" for="filter-severity">Severity</label>
+              <div class="select-wrap">
+                <select id="filter-severity" class="form-control">
+                  <option value="">All severities</option>
+                  <option value="critical">Critical</option>
+                  <option value="high">High</option>
+                  <option value="medium">Medium</option>
+                  <option value="low">Low</option>
+                </select>
+              </div>
+            </div>
+            <div class="form-group" style="min-width:140px; margin-bottom:0;">
+              <label class="form-label" for="filter-type">Type</label>
+              <div class="select-wrap">
+                <select id="filter-type" class="form-control">
+                  <option value="">All types</option>
+                  <option value="unauthorized_access">Unauthorized Access</option>
+                  <option value="data_breach">Data Breach</option>
+                  <option value="phishing">Phishing</option>
+                  <option value="malware">Malware</option>
+                  <option value="ransomware">Ransomware</option>
+                  <option value="identity_theft">Identity Theft</option>
+                  <option value="cyber_fraud">Cyber Fraud</option>
+                  <option value="ddos">DDoS</option>
+                  <option value="data_theft">Data Theft</option>
+                  <option value="insider_threat">Insider Threat</option>
+                  <option value="social_engineering">Social Engineering</option>
+                  <option value="other">Other</option>
+                </select>
+              </div>
+            </div>
+            <button type="button" id="clear-filters-btn" class="btn btn--ghost" style="margin-bottom:0;">
+              <i class="fa-solid fa-rotate-left"></i> Clear
+            </button>
+          </div>
+        </div>
+
+        <!-- Incident Grid -->
+        <div class="grid grid-cols-3" id="incident-grid"></div>
+
+        <!-- Pagination -->
+        <div class="data-table-pagination" id="incident-pagination"></div>
+      </div>
+
+    </div>
+  </main>
+</div>
+
+<!-- New Incident Modal -->
+<div class="modal-backdrop" id="new-incident-modal-backdrop">
+  <div class="modal modal--lg">
+    <div class="modal__header">
+      <div>
+        <div class="modal__title">Report New Incident</div>
+        <div class="modal__subtitle">Create a new cyber incident case for investigation.</div>
+      </div>
+      <button type="button" class="modal__close" id="new-incident-modal-close"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <form id="new-incident-form">
+      <div class="modal__body">
+        <div class="grid grid-cols-2">
+          <div class="form-group">
+            <label class="form-label" for="incident-title">Title <span class="text-danger">*</span></label>
+            <input type="text" id="incident-title" class="form-control" placeholder="e.g. Phishing Attack on Finance Dept" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="incident-type">Incident Type <span class="text-danger">*</span></label>
+            <div class="select-wrap">
+              <select id="incident-type" class="form-control" required>
+                <option value="">Select type…</option>
+                <option value="unauthorized_access">Unauthorized Access</option>
+                <option value="data_breach">Data Breach</option>
+                <option value="phishing">Phishing</option>
+                <option value="malware">Malware</option>
+                <option value="ransomware">Ransomware</option>
+                <option value="identity_theft">Identity Theft</option>
+                <option value="cyber_fraud">Cyber Fraud</option>
+                <option value="ddos">DDoS</option>
+                <option value="data_theft">Data Theft</option>
+                <option value="insider_threat">Insider Threat</option>
+                <option value="social_engineering">Social Engineering</option>
+                <option value="other">Other</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="incident-description">Description <span class="text-danger">*</span></label>
+          <textarea id="incident-description" class="form-control" rows="4" placeholder="Describe the incident in detail…" required></textarea>
+        </div>
+
+        <div class="grid grid-cols-3">
+          <div class="form-group">
+            <label class="form-label" for="incident-date">Incident Date <span class="text-danger">*</span></label>
+            <input type="date" id="incident-date" class="form-control" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="discovered-date">Discovery Date <span class="text-danger">*</span></label>
+            <input type="date" id="discovered-date" class="form-control" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="incident-severity">Severity</label>
+            <div class="select-wrap">
+              <select id="incident-severity" class="form-control">
+                <option value="low">Low</option>
+                <option value="medium" selected>Medium</option>
+                <option value="high">High</option>
+                <option value="critical">Critical</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2">
+          <div class="form-group">
+            <label class="form-label" for="org-name">Organization Name</label>
+            <input type="text" id="org-name" class="form-control" placeholder="Organization name">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="org-industry">Industry</label>
+            <input type="text" id="org-industry" class="form-control" placeholder="e.g. Fintech, Healthcare">
+          </div>
+        </div>
+
+        <div class="form-group" style="margin-bottom:0;">
+          <label class="form-label" for="incident-tags">Tags</label>
+          <input type="text" id="incident-tags" class="form-control" placeholder="e.g. external, internal, phishing (comma separated)">
+        </div>
+      </div>
+      <div class="modal__footer">
+        <button type="button" class="btn btn--ghost" onclick="document.getElementById('new-incident-modal-backdrop').classList.remove('is-open')">Cancel</button>
+        <button type="submit" id="incident-submit-btn" class="btn btn--primary">
+          <span class="btn__spinner"></span>
+          Create Incident
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script src="js/utils.js"></script>
+<script src="js/validators.js"></script>
+<script src="js/api.js"></script>
+<script src="js/notifications.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<script src="js/auth.js"></script>
+<script src="js/sidebar.js"></script>
+<script src="js/navbar.js"></script>
+<script src="js/incidents.js"></script>
+</body>
+</html>
