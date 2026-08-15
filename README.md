@@ -1,4 +1,4 @@
-# LexShield AI
+# LexShield
 
 [![Node.js](https://img.shields.io/badge/Node.js-18.x-339933?logo=node.js&logoColor=white)](https://nodejs.org/)
 [![Express.js](https://img.shields.io/badge/Express-4.18.x-000000?logo=express&logoColor=white)](https://expressjs.com/)
@@ -7,7 +7,7 @@
 [![Ollama](https://img.shields.io/badge/Ollama-Latest-000000?logo=ollama&logoColor=white)](https://ollama.ai/)
 [![License](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-LexShield AI is a comprehensive AI-powered legal assistant and cyber incident management platform specializing in Indian Cyber Laws, digital evidence, and compliance.
+LexShield is a comprehensive AI-powered legal assistant and cyber incident management platform specializing in Indian Cyber Laws, digital evidence, and compliance.
 
 ---
 
@@ -46,7 +46,7 @@ LexShield AI is a comprehensive AI-powered legal assistant and cyber incident ma
 
 ## Overview
 
-LexShield AI bridges the gap between legal research, compliance tracking, and technical incident response. It is designed to assist legal professionals, compliance officers, and cybersecurity teams by providing a unified platform to manage cyber incidents, handle digital evidence securely, and evaluate legal risks.
+LexShield bridges the gap between legal research, compliance tracking, and technical incident response. It is designed to assist legal professionals, compliance officers, and cybersecurity teams by providing a unified platform to manage cyber incidents, handle digital evidence securely, and evaluate legal risks.
 
 The platform uses **Retrieval-Augmented Generation (RAG)** combined with local LLM inference (Ollama with Llama 3.2 and `nomic-embed-text`) to ground AI answers strictly in official legal documents. This architecture eliminates AI hallucinations regarding case law and regulations. Furthermore, LexShield natively implements specialized modules for incident lifecycle management, cryptographic integrity verification of digital evidence, chain of custody tracking, and formalized risk assessments.
 
@@ -154,7 +154,7 @@ The system employs a strict pipeline to prevent LLM hallucination:
 
 ## Cyber Incident Investigation Workflow
 
-LexShield AI unifies the technical and legal response workflows:
+LexShield unifies the technical and legal response workflows:
 
 ```mermaid
 flowchart TD
@@ -504,7 +504,7 @@ Third-party dependencies and libraries retain their respective licenses.
 
 ## Security Disclaimer
 
-**LexShield AI is intended for authorized use only.** 
+**LexShield is intended for authorized use only.** 
 - Evidence should only be uploaded to this platform when the user has explicit authorization and a legal right to possess and analyze the data.
 - Incident investigations must be conducted in accordance with applicable laws and internal organizational policies. 
 - The AI-assisted legal analysis is a research and aggregation tool utilizing RAG technology; **it does not constitute, and should not replace, qualified legal advice.**
@@ -513,4 +513,4 @@ Third-party dependencies and libraries retain their respective licenses.
 
 ## Conclusion
 
-LexShield AI stands apart by tightly coupling cybersecurity incident response with legal compliance and evidence integrity. By moving beyond a simple conversational bot, it leverages local AI inference and cryptographic verification to provide an end-to-end platform capable of handling the legal and technical complexities of modern cyber investigations safely and privately.
+LexShield stands apart by tightly coupling cybersecurity incident response with legal compliance and evidence integrity. By moving beyond a simple conversational bot, it leverages local AI inference and cryptographic verification to provide an end-to-end platform capable of handling the legal and technical complexities of modern cyber investigations safely and privately.
