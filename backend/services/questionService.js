@@ -12,23 +12,22 @@ class QuestionService {
   async processQuestion({ question, chatId, documentIds, userId }) {
     try {
       // Step 1: Generate embedding for the question
-      logger.info(`Processing question: ${question.substring(0, 100)}...`);
-      const embedding = await embeddingService.generateEmbedding(question);
-      
-      // Step 2: Search for relevant documents in ChromaDB
-      const searchResults = await retrievalService.search(embedding, 5);
-      
-      if (!searchResults.results || searchResults.results.length === 0) {
-        return {
-          answer: "I could not find this information in the indexed legal documents.",
-          citations: [],
-          confidenceScore: 0
-        };
-      }
+    logger.info(`Processing question: ${question.substring(0, 100)}...`);
+
+    // Pass the raw question; retrievalService handles embedding internally.
+    const searchResults = await retrievalService.search(question, { limit: 5 });
+
+    if (!Array.isArray(searchResults) || searchResults.length === 0) {
+      return {
+        answer: "I could not find this information in the indexed legal documents.",
+        citations: [],
+        confidenceScore: 0
+      };
+    }
 
       // Step 3: Get full document details from ChromaDB results
       const documents = [];
-      for (const result of searchResults.results) {
+      for (const result of searchResults) {
         // Try to get full document from MongoDB
         const doc = await documentService.getDocumentByDocumentId(result.documentId);
         if (doc) {
@@ -49,7 +48,7 @@ class QuestionService {
       }
       
       // Step 4: Prepare context for LLM
-      const context = this.prepareContext(documents, searchResults.results);
+  const context = this.prepareContext(documents, searchResults);
       
       // Step 5: Generate answer using Ollama
       const answer = await ollamaService.generateAnswer({
@@ -59,7 +58,7 @@ class QuestionService {
       });
 
       // Step 6: Format citations
-      const citations = this.formatCitations(documents, searchResults.results);
+  const citations = this.formatCitations(documents, searchResults);
 
       return {
         answer: answer.answer,
@@ -134,10 +133,10 @@ class QuestionService {
   async getRelatedDocuments({ question, limit = 5 }) {
     try {
       const embedding = await embeddingService.generateEmbedding(question);
-      const searchResults = await retrievalService.search(embedding, limit);
+ const searchResults = await retrievalService.search(question, { limit });
       
       const documents = [];
-      for (const result of searchResults.results) {
+      for (const result of searchResults) {
         const doc = await documentService.getDocumentByDocumentId(result.documentId);
         if (doc) {
           documents.push({

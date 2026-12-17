@@ -16,7 +16,8 @@
     "enrich": "node scripts/buildKnowledgeBase.js",
     "build-knowledgebase": "node scripts/buildKnowledgeBase.js --full",
     "clean": "node scripts/cleanKnowledgeBase.js",
-    "merge": "node scripts/mergeKnowledgeBase.js"
+    "merge": "node scripts/mergeKnowledgeBase.js",
+    "rebuild-chroma": "node scripts/rebuildChroma.js"
   },
   "dependencies": {
     "@chroma-core/default-embed": "^0.1.5",

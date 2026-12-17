@@ -59,6 +59,8 @@ async initialize() {
    */
 
 async search(query, options = {}) {
+   logger.info(`[RETRIEVAL DEBUG] search() called with query type=${typeof query} value=${JSON.stringify(query)?.slice(0, 200)}`);
+
   const { limit = 5, threshold = 0.2 } = options;
   
   if (!this.isInitialized) {
