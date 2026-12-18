@@ -285,7 +285,7 @@ app.use(`${API_PREFIX}/questions`, questionRoutes);
 app.use(`${API_PREFIX}/users`, authMiddleware, userRoutes);
 app.use(`${API_PREFIX}/chats`, authMiddleware, chatRoutes);
 app.use(`${API_PREFIX}/bookmarks`, authMiddleware, bookmarkRoutes);
-app.use(`${API_PREFIX}/caselaws`, authMiddleware, caseLawRoutes);
+app.use(`${API_PREFIX}/caselaws`, caseLawRoutes);
 app.use(`${API_PREFIX}/compliance`, authMiddleware, complianceRoutes);
 app.use(`${API_PREFIX}/policies`, authMiddleware, policyRoutes);
 

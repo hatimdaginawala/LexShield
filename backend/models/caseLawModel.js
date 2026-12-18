@@ -145,10 +145,11 @@ const caseLawSchema = new mongoose.Schema({
     type: String,
     required: true
   },
-  vectorId: {
-    type: Number,
-    index: true
-  },
+vectorId: {
+  type: String,
+  index: true,
+  default: null
+},
   isIndexed: {
     type: Boolean,
     default: false,

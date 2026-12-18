@@ -252,14 +252,66 @@
     },
 
     // ---- Case Law ----
-    caseLaw: {
-      search: (params) => request('/caselaws', { params }),
-      get: (id) => request(`/caselaws/${id}`),
-      getByAct: (actName) => request(`/caselaws/act/${encodeURIComponent(actName)}`),
-      getBySection: (section) => request(`/caselaws/section/${encodeURIComponent(section)}`),
-      getByCourt: (court) => request(`/caselaws/court/${encodeURIComponent(court)}`),
-      getRecent: (params) => request('/caselaws/recent', { params })
-    },
+
+// ---- Case Law ----
+caseLaw: {
+  search: (params = {}) =>
+    request('/caselaws', {
+      params,
+      skipAuth: true
+    }),
+
+  get: (id) =>
+    request(`/caselaws/${encodeURIComponent(id)}`, {
+      skipAuth: true
+    }),
+
+  getByAct: (actName, params = {}) =>
+    request(`/caselaws/act/${encodeURIComponent(actName)}`, {
+      params,
+      skipAuth: true
+    }),
+
+  getBySection: (section, params = {}) =>
+    request(`/caselaws/section/${encodeURIComponent(section)}`, {
+      params,
+      skipAuth: true
+    }),
+
+  getByCourt: (court, params = {}) =>
+    request(`/caselaws/court/${encodeURIComponent(court)}`, {
+      params,
+      skipAuth: true
+    }),
+
+  getByCategory: (category, params = {}) =>
+    request(`/caselaws/category/${encodeURIComponent(category)}`, {
+      params,
+      skipAuth: true
+    }),
+
+  getRecent: (params = {}) =>
+    request('/caselaws/recent', {
+      params,
+      skipAuth: true
+    }),
+
+  getLandmark: (params = {}) =>
+    request('/caselaws/landmark', {
+      params,
+      skipAuth: true
+    }),
+
+  getStats: () =>
+    request('/caselaws/stats', {
+      skipAuth: true
+    }),
+
+  getRelated: (id) =>
+    request(`/caselaws/${encodeURIComponent(id)}/related`, {
+      skipAuth: true
+    })
+},
 
     // ---- Users ----
     users: {

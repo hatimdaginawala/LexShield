@@ -1,113 +1,800 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8" />
-<title>Case Law · LexShield AI</title>
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.css">
+  <title>Case Law | LexShield AI</title>
 
-<link rel="stylesheet" href="css/variables.css">
-<link rel="stylesheet" href="css/reset.css">
-<link rel="stylesheet" href="css/layout.css">
-<link rel="stylesheet" href="css/sidebar.css">
-<link rel="stylesheet" href="css/navbar.css">
-<link rel="stylesheet" href="css/buttons.css">
-<link rel="stylesheet" href="css/forms.css">
-<link rel="stylesheet" href="css/cards.css">
-<link rel="stylesheet" href="css/tables.css">
-<link rel="stylesheet" href="css/modals.css">
-<link rel="stylesheet" href="css/utilities.css">
-<link rel="stylesheet" href="css/responsive.css">
-<link rel="stylesheet" href="css/dark-mode.css">
+  <meta
+    name="description"
+    content="Search and research Indian cyber law judgments, legal precedents and case laws."
+  />
 
-<script>window.APP_CONFIG = { apiBaseUrl: 'http://localhost:5000/api/v1' };</script>
-<script src="js/theme.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap"
+    rel="stylesheet"
+  >
+
+  <link
+    rel="stylesheet"
+    href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"
+  >
+
+  <link
+    rel="stylesheet"
+    href="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.css"
+  >
+
+  <link rel="stylesheet" href="css/variables.css">
+  <link rel="stylesheet" href="css/reset.css">
+  <link rel="stylesheet" href="css/layout.css">
+  <link rel="stylesheet" href="css/sidebar.css">
+  <link rel="stylesheet" href="css/navbar.css">
+  <link rel="stylesheet" href="css/buttons.css">
+  <link rel="stylesheet" href="css/forms.css">
+  <link rel="stylesheet" href="css/cards.css">
+  <link rel="stylesheet" href="css/tables.css">
+  <link rel="stylesheet" href="css/modals.css">
+  <link rel="stylesheet" href="css/utilities.css">
+  <link rel="stylesheet" href="css/responsive.css">
+  <link rel="stylesheet" href="css/dark-mode.css">
+
+  <style>
+    .caselaw-search {
+      display: flex;
+      align-items: flex-end;
+      gap: 12px;
+    }
+
+    .caselaw-search .form-group {
+      flex: 1;
+      margin-bottom: 0;
+    }
+
+    .caselaw-search input {
+      width: 100%;
+    }
+
+    .caselaw-browse-button {
+      border-radius: 8px;
+    }
+
+    .caselaw-result-card {
+      transition:
+        transform .2s ease,
+        border-color .2s ease;
+    }
+
+    .caselaw-result-card:hover {
+      transform: translateY(-2px);
+    }
+
+    .caselaw-result-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .caselaw-result-meta span {
+      font-size: 12px;
+      color: var(--text-secondary, #777);
+    }
+
+    .caselaw-result-summary {
+      line-height: 1.7;
+    }
+
+    .caselaw-modal-section {
+      margin-bottom: 20px;
+    }
+
+    .caselaw-modal-section h5 {
+      margin-bottom: 7px;
+    }
+
+    .caselaw-modal-section p {
+      white-space: pre-wrap;
+      line-height: 1.8;
+    }
+
+    .caselaw-modal-section ul {
+      padding-left: 20px;
+      line-height: 1.8;
+    }
+
+    .caselaw-loading-spinner {
+      display: none;
+    }
+
+    .btn:disabled {
+      opacity: .65;
+      cursor: not-allowed;
+    }
+
+    @media (max-width: 650px) {
+      .caselaw-search {
+        flex-direction: column;
+        align-items: stretch;
+      }
+
+      .caselaw-search button {
+        width: 100%;
+      }
+
+      .caselaw-modal-section {
+        overflow-wrap: anywhere;
+      }
+    }
+
+
+/* =========================================================
+   CASE LAW PAGE
+   Uses LexShield theme tokens; supports light and dark mode.
+   ========================================================= */
+
+.caselaw-search {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+}
+.caselaw-search .form-group { flex: 1; margin-bottom: 0; }
+.caselaw-search input { width: 100%; }
+.caselaw-browse-button { border-radius: 8px; }
+
+.case-result-card {
+  background: var(--color-surface);
+  color: var(--color-text-primary);
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
+  padding: 22px 24px;
+  margin-bottom: 16px;
+  cursor: pointer;
+  transition: transform .2s ease, border-color .2s ease, box-shadow .2s ease;
+}
+.case-result-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--color-accent);
+  box-shadow: var(--shadow-md);
+}
+.case-result-card:focus-visible {
+  outline: 3px solid var(--color-accent);
+  outline-offset: 3px;
+}
+.case-result-card__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+.case-result-card__header h3 {
+  color: var(--color-text-primary);
+  font-size: 17px;
+  line-height: 1.5;
+  font-weight: 650;
+  margin: 0;
+}
+.case-result-card__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  margin: 12px 0;
+  color: var(--color-text-secondary);
+  font-size: 12px;
+}
+.case-result-card__tags,
+.case-detail-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin: 12px 0;
+}
+.case-badge {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  padding: 5px 10px;
+  border-radius: 6px;
+  background: var(--color-surface-alt);
+  color: var(--color-text-secondary);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+.case-badge--importance {
+  background: var(--color-warning-soft);
+  color: var(--color-warning);
+}
+.case-badge--outcome {
+  background: var(--color-success-soft);
+  color: var(--color-success);
+}
+.case-result-card__summary {
+  color: var(--color-text-secondary);
+  font-size: 13px;
+  line-height: 1.75;
+  margin: 12px 0 16px;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.case-result-card__footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-top: 13px;
+  border-top: 1px solid var(--color-border);
+  color: var(--color-accent);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+/* Modal frame and surfaces */
+#case-modal-backdrop {
+  padding: 24px;
+  overflow-y: auto;
+  align-items: flex-start;
+}
+#case-modal-backdrop .modal {
+  width: min(100%, 1000px);
+  max-width: 1000px;
+  max-height: calc(100vh - 48px);
+  margin: auto;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 16px;
+  background: var(--color-surface);
+  color: var(--color-text-primary);
+  border: 1px solid var(--color-border);
+  box-shadow: var(--shadow-lg);
+}
+#case-modal-backdrop .modal__header {
+  flex-shrink: 0;
+  padding: 22px 28px;
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text-primary);
+}
+#case-modal-title {
+  color: var(--color-text-primary);
+  font-size: 19px;
+  line-height: 1.45;
+  font-weight: 700;
+}
+#case-modal-citation {
+  margin-top: 5px;
+  font-size: 12px;
+  color: var(--color-text-secondary);
+}
+#case-modal-backdrop .modal__body {
+  padding: 26px 28px;
+  overflow-y: auto;
+  flex: 1;
+  min-height: 0;
+  background: var(--color-surface);
+  color: var(--color-text-primary);
+}
+#case-modal-backdrop .modal__footer {
+  flex-shrink: 0;
+  padding: 16px 28px;
+  border-top: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text-primary);
+}
+
+/* Overview panel */
+.case-detail-hero {
+  padding: 20px;
+  margin-bottom: 26px;
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  background: var(--color-surface-alt);
+  color: var(--color-text-primary);
+}
+.case-detail-meta-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+  margin-top: 20px;
+}
+.case-meta-item { min-width: 0; }
+.case-meta-item__label {
+  display: block;
+  color: var(--color-text-tertiary);
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: .06em;
+  margin-bottom: 6px;
+}
+.case-meta-item__value {
+  display: block;
+  color: var(--color-text-primary);
+  font-size: 13px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+/* Detail sections */
+.case-detail-section {
+  padding: 0 0 22px;
+  margin: 0 0 22px;
+  border-bottom: 1px solid var(--color-border);
+  color: var(--color-text-primary);
+}
+.case-detail-section:last-child { border-bottom: 0; }
+.case-detail-section__title {
+  color: var(--color-text-primary);
+  font-size: 14px;
+  font-weight: 700;
+  margin: 0 0 11px;
+}
+.case-detail-section__content {
+  color: var(--color-text-secondary);
+  font-size: 13px;
+  line-height: 1.9;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  margin: 0;
+}
+.case-detail-list {
+  padding-left: 20px;
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: 13px;
+  line-height: 1.85;
+}
+.case-detail-list li { padding-left: 4px; margin-bottom: 6px; }
+.case-people-list { display: flex; flex-wrap: wrap; gap: 9px; }
+.case-person-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  color: var(--color-text-primary);
+  font-size: 12px;
+  background: var(--color-surface-alt);
+}
+.case-person-chip i { color: var(--color-text-secondary); }
+.case-arguments-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+.case-argument-card {
+  padding: 16px;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  background: var(--color-surface-alt);
+  color: var(--color-text-primary);
+}
+.case-argument-card h4 {
+  color: var(--color-text-primary);
+  font-size: 12px;
+  font-weight: 700;
+  margin: 0 0 8px;
+}
+.case-argument-card p {
+  color: var(--color-text-secondary);
+  font-size: 12px;
+  line-height: 1.8;
+  white-space: pre-wrap;
+  margin: 0;
+}
+.case-source-link {
+  display: inline-flex;
+  color: var(--color-accent);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.case-source-link:hover { text-decoration: underline; }
+.case-loading,
+.case-empty-state {
+  padding: 42px 20px;
+  text-align: center;
+  color: var(--color-text-secondary);
+}
+.case-empty-state h3 {
+  color: var(--color-text-primary);
+  margin-bottom: 8px;
+}
+.case-empty-state p {
+  color: var(--color-text-secondary);
+  font-size: 13px;
+  line-height: 1.7;
+}
+.case-skeleton {
+  padding: 22px;
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  margin-bottom: 14px;
+  background: var(--color-surface);
+}
+.case-skeleton__line {
+  height: 12px;
+  width: 75%;
+  margin-bottom: 13px;
+  border-radius: 6px;
+  background: var(--color-surface-alt);
+  animation: casePulse 1.2s ease-in-out infinite alternate;
+}
+.case-skeleton__line.short { width: 40%; }
+@keyframes casePulse { from { opacity: .45; } to { opacity: 1; } }
+.case-pagination-label {
+  padding: 0 14px;
+  font-size: 12px;
+  color: var(--color-text-secondary);
+}
+body.case-modal-open { overflow: hidden; }
+#act-browse-list [data-act].is-active {
+  background: var(--color-accent);
+  color: var(--color-text-on-accent);
+  border-color: var(--color-accent);
+}
+
+/* Explicit dark-mode safeguards for nested elements and components */
+[data-theme="dark"] .case-result-card,
+[data-theme="dark"] #case-modal-backdrop .modal,
+[data-theme="dark"] #case-modal-backdrop .modal__header,
+[data-theme="dark"] #case-modal-backdrop .modal__body,
+[data-theme="dark"] #case-modal-backdrop .modal__footer {
+  background-color: var(--color-surface);
+  color: var(--color-text-primary);
+}
+[data-theme="dark"] .case-detail-hero,
+[data-theme="dark"] .case-person-chip,
+[data-theme="dark"] .case-argument-card {
+  background-color: var(--color-surface-alt);
+  color: var(--color-text-primary);
+}
+[data-theme="dark"] .case-result-card__header h3,
+[data-theme="dark"] .case-detail-section__title,
+[data-theme="dark"] .case-meta-item__value,
+[data-theme="dark"] .case-argument-card h4,
+[data-theme="dark"] .case-empty-state h3 {
+  color: var(--color-text-primary);
+}
+[data-theme="dark"] .case-result-card__meta,
+[data-theme="dark"] .case-result-card__summary,
+[data-theme="dark"] .case-detail-section__content,
+[data-theme="dark"] .case-detail-list,
+[data-theme="dark"] .case-argument-card p,
+[data-theme="dark"] .case-loading,
+[data-theme="dark"] .case-empty-state p {
+  color: var(--color-text-secondary);
+}
+[data-theme="dark"] .case-badge {
+  background-color: var(--color-surface-alt);
+  color: var(--color-text-secondary);
+}
+[data-theme="dark"] .case-badge--importance {
+  background-color: var(--color-warning-soft);
+  color: var(--color-warning);
+}
+[data-theme="dark"] .case-badge--outcome {
+  background-color: var(--color-success-soft);
+  color: var(--color-success);
+}
+[data-theme="dark"] .case-detail-section,
+[data-theme="dark"] .case-result-card__footer,
+[data-theme="dark"] #case-modal-backdrop .modal__header,
+[data-theme="dark"] #case-modal-backdrop .modal__footer {
+  border-color: var(--color-border);
+}
+[data-theme="dark"] .case-skeleton__line {
+  background: linear-gradient(
+    90deg,
+    var(--color-border) 25%,
+    var(--color-surface-alt) 50%,
+    var(--color-border) 75%
+  );
+  background-size: 200% 100%;
+}
+
+@media (max-width: 700px) {
+  #case-modal-backdrop { padding: 10px; }
+  #case-modal-backdrop .modal { max-height: calc(100vh - 20px); }
+  #case-modal-backdrop .modal__header,
+  #case-modal-backdrop .modal__body,
+  #case-modal-backdrop .modal__footer {
+    padding-left: 17px;
+    padding-right: 17px;
+  }
+  .case-detail-meta-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 15px;
+  }
+  .case-arguments-grid { grid-template-columns: 1fr; }
+  .case-result-card { padding: 17px; }
+  .case-result-card__header { flex-direction: column; gap: 8px; }
+  .caselaw-search { flex-direction: column; align-items: stretch; }
+  .caselaw-search button { width: 100%; }
+}
+@media (max-width: 420px) {
+  .case-detail-meta-grid { grid-template-columns: 1fr; }
+}
+
+  </style>
+
+  <script>
+    window.APP_CONFIG = {
+      apiBaseUrl: 'http://localhost:5000/api/v1'
+    };
+  </script>
+
+  <script src="js/theme.js"></script>
 </head>
+
 <body>
 
 <div class="app-shell">
+
   <div id="sidebar-root" class="app-sidebar"></div>
+
   <div id="topnav-root" class="app-topnav"></div>
 
   <main class="app-main">
+
     <div class="page-container">
+
+      <!-- PAGE HEADER -->
+
       <div class="page-header">
+
         <div>
-          <div class="page-header__eyebrow">Legal Research</div>
-          <h1 class="page-header__title">Case Law</h1>
-          <p class="page-header__subtitle">Search and research case law related to Indian cyber law.</p>
-        </div>
-      </div>
 
-      <!-- Search -->
-      <div class="card mb-6">
-        <form id="caselaw-search-form">
-          <div class="flex gap-3" style="align-items:flex-end;">
-            <div class="form-group" style="flex:1; margin-bottom:0;">
-              <label class="form-label" for="caselaw-query">Search cases</label>
-              <input type="text" id="caselaw-query" class="form-control" placeholder="e.g. 'phishing conviction IT Act'" required>
-            </div>
-            <button type="submit" id="caselaw-search-btn" class="btn btn--primary">
-              <span class="btn__spinner"></span>
-              <i class="fa-solid fa-scale-balanced"></i> Search
-            </button>
+          <div class="page-header__eyebrow">
+            Legal Research
           </div>
-        </form>
+
+          <h1 class="page-header__title">
+            Case Law
+          </h1>
+
+          <p class="page-header__subtitle">
+            Search and research Indian cyber law judgments,
+            legal precedents and important court decisions.
+          </p>
+
+        </div>
+
       </div>
 
-      <!-- Browse by Act -->
+      <!-- SEARCH -->
+
       <div class="card mb-6">
-        <h3 class="mb-3">Browse by Act</h3>
-        <div class="flex flex-wrap gap-2" id="act-browse-list">
-          <button type="button" class="btn btn--outline btn--sm" data-act="IT Act">IT Act 2000</button>
-          <button type="button" class="btn btn--outline btn--sm" data-act="DPDP Act">DPDP Act 2023</button>
-          <button type="button" class="btn btn--outline btn--sm" data-act="IPC">IPC</button>
-          <button type="button" class="btn btn--outline btn--sm" data-act="BNS">BNS 2023</button>
-        </div>
+
+        <form id="caselaw-search-form">
+
+          <div class="caselaw-search">
+
+            <div class="form-group">
+
+              <label
+                class="form-label"
+                for="caselaw-query"
+              >
+                Search Case Laws
+              </label>
+
+              <input
+                type="search"
+                id="caselaw-query"
+                class="form-control"
+                placeholder="Search by case name, citation, Act, section or keyword..."
+                autocomplete="off"
+              >
+
+            </div>
+
+            <button
+              type="submit"
+              id="caselaw-search-btn"
+              class="btn btn--primary"
+            >
+
+              <span
+                class="btn__spinner caselaw-loading-spinner"
+              ></span>
+
+              <i class="fa-solid fa-magnifying-glass"></i>
+
+              Search
+
+            </button>
+
+          </div>
+
+        </form>
+
       </div>
 
-      <!-- Results -->
-      <div id="caselaw-results">
+      <!-- BROWSE BY ACT -->
+
+      <div class="card mb-6">
+
+        <h3 class="mb-3">
+          Browse by Act
+        </h3>
+
+        <p class="text-sm text-secondary mb-3">
+          Select an Act to view judgments associated with it.
+        </p>
+
+        <div
+          class="flex flex-wrap gap-2"
+          id="act-browse-list"
+        >
+
+          <button
+            type="button"
+            class="btn btn--outline btn--sm caselaw-browse-button"
+            data-act="IT Act"
+          >
+            Information Technology Act, 2000
+          </button>
+
+          <button
+            type="button"
+            class="btn btn--outline btn--sm caselaw-browse-button"
+            data-act="DPDP Act"
+          >
+            DPDP Act, 2023
+          </button>
+
+          <button
+            type="button"
+            class="btn btn--outline btn--sm caselaw-browse-button"
+            data-act="IPC"
+          >
+            Indian Penal Code
+          </button>
+
+          <button
+            type="button"
+            class="btn btn--outline btn--sm caselaw-browse-button"
+            data-act="BNS"
+          >
+            Bharatiya Nyaya Sanhita
+          </button>
+
+        </div>
+
+      </div>
+
+      <!-- RESULTS -->
+
+      <section id="caselaw-results">
+
         <div class="flex justify-between items-center mb-4">
-          <span id="caselaw-count" class="text-sm text-secondary">0 cases found</span>
+
+          <div>
+
+            <h3 class="font-semibold">
+              Judgments
+            </h3>
+
+            <span
+              id="caselaw-count"
+              class="text-sm text-secondary"
+            >
+              Loading cases...
+            </span>
+
+          </div>
+
         </div>
+
         <div id="caselaw-list"></div>
-        <div id="caselaw-pagination" class="data-table-pagination"></div>
-      </div>
+
+        <div
+          id="caselaw-pagination"
+          class="data-table-pagination"
+        ></div>
+
+      </section>
+
     </div>
+
   </main>
+
 </div>
 
-<!-- Case Detail Modal -->
-<div class="modal-backdrop" id="case-modal-backdrop">
-  <div class="modal modal--lg">
+<!-- CASE DETAIL MODAL -->
+
+<div
+  class="modal-backdrop"
+  id="case-modal-backdrop"
+>
+
+  <div class="modal modal--lg" role="dialog" aria-modal="true" aria-labelledby="case-modal-title">
+
     <div class="modal__header">
+
       <div>
-        <div class="modal__title" id="case-modal-title">Case</div>
-        <div class="modal__subtitle" id="case-modal-citation"></div>
+
+        <div
+          class="modal__title"
+          id="case-modal-title"
+        >
+          Case Details
+        </div>
+
+        <div
+          class="modal__subtitle"
+          id="case-modal-citation"
+        ></div>
+
       </div>
-      <button type="button" class="modal__close" id="case-modal-close"><i class="fa-solid fa-xmark"></i></button>
+
+      <button
+        type="button"
+        class="modal__close"
+        id="case-modal-close"
+        aria-label="Close case details"
+      >
+
+        <i class="fa-solid fa-xmark"></i>
+
+      </button>
+
     </div>
-    <div class="modal__body" id="case-modal-body"></div>
+
+    <div
+      class="modal__body"
+      id="case-modal-body"
+    ></div>
+
     <div class="modal__footer">
-      <button type="button" class="btn btn--ghost" id="case-modal-close-btn">Close</button>
-      <a href="#" id="case-modal-chat-btn" class="btn btn--primary"><i class="fa-solid fa-comment"></i> Discuss in Chat</a>
+
+      <button
+        type="button"
+        class="btn btn--ghost"
+        id="case-modal-close-btn"
+      >
+        Close
+      </button>
+
+      <a
+        href="chat.html"
+        id="case-modal-chat-btn"
+        class="btn btn--primary"
+      >
+
+        <i class="fa-solid fa-comment"></i>
+
+        Discuss in Chat
+
+      </a>
+
     </div>
+
   </div>
+
 </div>
+
+<!-- SCRIPTS -->
 
 <script src="js/utils.js"></script>
 <script src="js/validators.js"></script>
 <script src="js/api.js"></script>
 <script src="js/notifications.js"></script>
+
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
 <script src="js/auth.js"></script>
 <script src="js/sidebar.js"></script>
 <script src="js/navbar.js"></script>
 <script src="js/caselaw.js"></script>
+
 </body>
 </html>

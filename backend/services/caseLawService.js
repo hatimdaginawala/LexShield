@@ -3,85 +3,102 @@ const CaseLaw = require('../models/caseLawModel');
 const logger = require('../config/logger');
 const embeddingService = require('./embeddingService');
 const retrievalService = require('./retrievalService');
-
+const mongoose = require('mongoose');
 class CaseLawService {
   /**
    * Create a new case law entry
    */
-  async createCase(data, userId) {
-    try {
-      const { 
-        title, citation, court, actName, section, judgmentDate, 
-        summary, facts, issues, decision, holding, fullText, 
-        keywords, category, importance 
-      } = data;
+async createCase(data, userId) {
+  try {
+    const requiredFields = [
+      'title',
+      'citation',
+      'court',
+      'judgmentDate',
+      'summary',
+      'decision'
+    ];
 
-      // Generate case ID
-      const caseId = `CASE-${Date.now()}-${Math.random().toString(36).substr(2, 6)}`;
-
-      const caseLaw = new CaseLaw({
-        caseId,
-        title,
-        citation,
-        court,
-        actName,
-        section,
-        judgmentDate: new Date(judgmentDate),
-        summary,
-        facts,
-        issues,
-        decision,
-        holding,
-        fullText,
-        keywords: keywords || [],
-        category: category || 'cyber',
-        importance: importance || 'routine',
-        createdBy: userId,
-        embeddingText: this.buildEmbeddingText(data)
-      });
-
-      // Validate required fields
-      if (!title) throw new Error('Title is required');
-      if (!citation) throw new Error('Citation is required');
-      if (!court) throw new Error('Court is required');
-      if (!judgmentDate) throw new Error('Judgment date is required');
-      if (!summary) throw new Error('Summary is required');
-      if (!decision) throw new Error('Decision is required');
-
-      // Generate embedding for vector search
-      try {
-        const embedding = await embeddingService.embedText(caseLaw.embeddingText);
-        caseLaw.vectorId = await retrievalService.indexCaseLaw(caseLaw, embedding);
-        caseLaw.isIndexed = true;
-      } catch (embedError) {
-        logger.warn(`Failed to index case law ${caseId}: ${embedError.message}`);
-        // Continue without vector indexing
+    for (const field of requiredFields) {
+      if (!data[field]) {
+        throw new Error(`${field} is required`);
       }
+    }
+
+    const caseId = `CASE-${Date.now()}-${Math.random()
+      .toString(36)
+      .substring(2, 8)}`;
+
+    const caseLaw = new CaseLaw({
+      ...data,
+      caseId,
+      judgmentDate: new Date(data.judgmentDate),
+      createdBy: userId,
+      embeddingText: this.buildEmbeddingText(data),
+      isIndexed: false
+    });
+
+    // Save the case first. A vector indexing failure must not
+    // prevent the case from being stored in MongoDB.
+    await caseLaw.save();
+
+    try {
+      const embedding = await embeddingService.generateEmbedding(
+        caseLaw.embeddingText
+      );
+
+      const vectorId = await retrievalService.indexCaseLaw(
+        caseLaw,
+        embedding
+      );
+
+      caseLaw.vectorId = vectorId;
+      caseLaw.isIndexed = true;
 
       await caseLaw.save();
-      logger.info(`Case law created: ${caseId}`);
-      return caseLaw;
-    } catch (error) {
-      logger.error(`Create case law error: ${error.message}`);
-      throw error;
+    } catch (embeddingError) {
+      logger.warn(
+        `Case saved but vector indexing failed for ${caseId}: ${embeddingError.message}`
+      );
     }
+
+    logger.info(`Case law created: ${caseId}`);
+
+    return caseLaw;
+  } catch (error) {
+    logger.error(`Create case law error: ${error.message}`);
+    throw error;
   }
+}
 
   /**
    * Get case by ID
    */
-  async getCase(caseId) {
-    try {
-      const caseLaw = await CaseLaw.findOne({ caseId });
-      if (!caseLaw) {
-        throw new Error('Case not found');
-      }
-      return caseLaw;
-    } catch (error) {
-      logger.error(`Get case error: ${error.message}`);
-      throw error;
+async getCase(identifier) {
+  try {
+    const conditions = [
+      { caseId: identifier }
+    ];
+
+    if (mongoose.Types.ObjectId.isValid(identifier)) {
+      conditions.push({ _id: identifier });
     }
+
+    const caseLaw = await CaseLaw.findOne({
+      $or: conditions,
+      isActive: true
+    });
+
+    if (!caseLaw) {
+      throw new Error('Case not found');
+    }
+
+    return caseLaw;
+  } catch (error) {
+    logger.error(`Get case error: ${error.message}`);
+    throw error;
   }
+}
 
   /**
    * Get case by MongoDB ID
@@ -134,7 +151,9 @@ class CaseLawService {
       // Re-index if embedding text changed
       if (data.summary || data.decision || data.keywords) {
         try {
-          const embedding = await embeddingService.embedText(caseLaw.embeddingText);
+  const embedding = await embeddingService.generateEmbedding(
+  caseLaw.embeddingText
+);
           caseLaw.vectorId = await retrievalService.updateCaseLaw(caseLaw, embedding);
           caseLaw.isIndexed = true;
         } catch (embedError) {
@@ -181,119 +200,113 @@ class CaseLawService {
   /**
    * Search cases by query
    */
-  async searchCases(query, options = {}) {
-    try {
-      const { 
-        limit = 20, 
-        page = 1, 
-        actName, 
-        section, 
-        court, 
-        category, 
-        importance,
-        fromDate,
-        toDate 
-      } = options;
+async searchCases(query, options = {}) {
+  try {
+    const {
+      limit = 20,
+      page = 1,
+      actName,
+      section,
+      court,
+      category,
+      importance,
+      fromDate,
+      toDate
+    } = options;
 
-      // Build filter
-      const filter = {};
-      if (actName) filter.actName = { $regex: actName, $options: 'i' };
-      if (section) filter.section = section;
-      if (court) filter.court = { $regex: court, $options: 'i' };
-      if (category) filter.category = category;
-      if (importance) filter.importance = importance;
-      if (fromDate) filter.judgmentDate = { $gte: new Date(fromDate) };
-      if (toDate) {
-        filter.judgmentDate = { 
-          ...filter.judgmentDate, 
-          $lte: new Date(toDate) 
-        };
-      }
+    const safeLimit = Math.min(Math.max(Number(limit) || 20, 1), 100);
+    const safePage = Math.max(Number(page) || 1, 1);
+    const skip = (safePage - 1) * safeLimit;
 
-      // Text search
-      let textQuery = {};
-      if (query && query.trim().length > 0) {
-        textQuery = { $text: { $search: query } };
-      }
+    const filter = {
+      isActive: true
+    };
 
-      const skip = (page - 1) * limit;
-
-      // Try vector search first if query exists
-      let results = [];
-      let total = 0;
-      let fromVector = false;
-
-      if (query && query.trim().length > 0) {
-        try {
-          // Try vector search
-          const vectorResults = await retrievalService.searchCaseLaw(query, {
-            limit: limit * 2,
-            filter
-          });
-
-          if (vectorResults.length > 0) {
-            // Get full documents from database
-            const caseIds = vectorResults.map(r => r.metadata.caseId);
-            const cases = await CaseLaw.find({ 
-              caseId: { $in: caseIds },
-              isActive: true 
-            });
-
-            // Sort by vector search order
-            const orderedCases = vectorResults
-              .map(r => cases.find(c => c.caseId === r.metadata.caseId))
-              .filter(Boolean);
-
-            const start = (page - 1) * limit;
-            results = orderedCases.slice(start, start + limit);
-            total = orderedCases.length;
-            fromVector = true;
-          }
-        } catch (vectorError) {
-          logger.warn(`Vector search failed: ${vectorError.message}, falling back to text search`);
-        }
-      }
-
-      // Fallback to text search if vector search failed or no results
-      if (!fromVector || results.length === 0) {
-        const dbQuery = { isActive: true, ...filter };
-        if (query && query.trim().length > 0) {
-          dbQuery.$text = { $search: query };
-        }
-
-        // Use text search score if available
-        const projection = query && query.trim().length > 0 
-          ? { score: { $meta: 'textScore' } } 
-          : {};
-
-        const sort = query && query.trim().length > 0 
-          ? { score: { $meta: 'textScore' } } 
-          : { judgmentDate: -1 };
-
-        [results, total] = await Promise.all([
-          CaseLaw.find(dbQuery, projection)
-            .sort(sort)
-            .skip(skip)
-            .limit(limit),
-          CaseLaw.countDocuments(dbQuery)
-        ]);
-      }
-
-      return {
-        cases: results,
-        pagination: {
-          page: parseInt(page),
-          limit: parseInt(limit),
-          total,
-          totalPages: Math.ceil(total / limit)
-        },
-        searchMethod: fromVector ? 'vector' : 'text'
+    if (actName) {
+      filter.actName = {
+        $regex: this.escapeRegex(actName),
+        $options: 'i'
       };
-    } catch (error) {
-      logger.error(`Search cases error: ${error.message}`);
-      throw error;
     }
+
+    if (section) {
+      filter.section = {
+        $regex: this.escapeRegex(section),
+        $options: 'i'
+      };
+    }
+
+    if (court) {
+      filter.court = {
+        $regex: this.escapeRegex(court),
+        $options: 'i'
+      };
+    }
+
+    if (category) filter.category = category;
+    if (importance) filter.importance = importance;
+
+    if (fromDate || toDate) {
+      filter.judgmentDate = {};
+
+      if (fromDate) {
+        filter.judgmentDate.$gte = new Date(fromDate);
+      }
+
+      if (toDate) {
+        filter.judgmentDate.$lte = new Date(toDate);
+      }
+    }
+
+    if (query && query.trim()) {
+      const searchRegex = {
+        $regex: this.escapeRegex(query.trim()),
+        $options: 'i'
+      };
+
+      filter.$or = [
+        { title: searchRegex },
+        { citation: searchRegex },
+        { court: searchRegex },
+        { actName: searchRegex },
+        { section: searchRegex },
+        { summary: searchRegex },
+        { facts: searchRegex },
+        { decision: searchRegex },
+        { legalPrinciples: searchRegex },
+        { keywords: searchRegex },
+        { tags: searchRegex }
+      ];
+    }
+
+    const [cases, total] = await Promise.all([
+      CaseLaw.find(filter)
+        .sort({
+          importance: 1,
+          judgmentDate: -1
+        })
+        .skip(skip)
+        .limit(safeLimit)
+        .lean(),
+
+      CaseLaw.countDocuments(filter)
+    ]);
+
+    return {
+      cases,
+      pagination: {
+        page: safePage,
+        limit: safeLimit,
+        total,
+        totalPages: Math.ceil(total / safeLimit)
+      },
+      searchMethod: 'mongodb'
+    };
+  } catch (error) {
+    logger.error(`Search cases error: ${error.message}`);
+    throw error;
   }
+}
 
   /**
    * Get cases by Act
@@ -635,6 +648,9 @@ class CaseLawService {
     ];
     return parts.filter(Boolean).join(' ');
   }
+  escapeRegex(value) {
+  return String(value).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
 }
 
 module.exports = new CaseLawService();

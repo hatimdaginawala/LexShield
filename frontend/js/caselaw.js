@@ -1,13 +1,223 @@
+
 /**
- * caselaw.js
- * Case law search and research.
- * Uses /search endpoints with filters for case law.
+ * Case Law module
+ * Uses the dedicated /caselaws API.
  */
 (function () {
   'use strict';
 
-  const { qs, el, formatDate, escapeHtml } = window.Utils;
-  const state = { page: 1, limit: 20, query: '' };
+  const { qs, el } = window.Utils;
+
+  const state = {
+    page: 1,
+    limit: 10,
+    query: '',
+    actName: '',
+    requestId: 0
+  };
+
+  const $ = (selector) => document.querySelector(selector);
+
+  function text(value, fallback = '') {
+    if (value === null || value === undefined || value === '') return fallback;
+    if (typeof value === 'string' || typeof value === 'number') return String(value);
+    return fallback;
+  }
+
+  function formatDate(value) {
+    if (!value) return 'Date not available';
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return text(value);
+    return date.toLocaleDateString('en-IN', {
+      day: '2-digit',
+      month: 'long',
+      year: 'numeric'
+    });
+  }
+
+  function humanize(value) {
+    return text(value)
+      .replace(/_/g, ' ')
+      .replace(/\b\w/g, (letter) => letter.toUpperCase());
+  }
+
+  function normalizePerson(person) {
+    if (!person) return '';
+
+    if (typeof person === 'string' || typeof person === 'number') {
+      return String(person);
+    }
+
+    if (typeof person === 'object') {
+      return (
+        person.name ||
+        person.fullName ||
+        person.judgeName ||
+        person.displayName ||
+        person.title ||
+        person.designation ||
+        person.value ||
+        ''
+      );
+    }
+
+    return '';
+  }
+
+  function normalizeList(value, formatter = text) {
+    if (!value) return [];
+
+    const items = Array.isArray(value) ? value : [value];
+
+    return items
+      .map((item) => formatter(item))
+      .map((item) => String(item || '').trim())
+      .filter(Boolean);
+  }
+
+  function appendText(parent, tag, className, value) {
+    if (value === null || value === undefined || value === '') return null;
+
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    node.textContent = String(value);
+    parent.appendChild(node);
+    return node;
+  }
+
+  function appendBadge(parent, value, variant = '') {
+    if (!value) return;
+
+    const badge = document.createElement('span');
+    badge.className = `case-badge ${variant}`.trim();
+    badge.textContent = value;
+    parent.appendChild(badge);
+  }
+
+  function appendSection(parent, heading, content, options = {}) {
+    if (
+      content === null ||
+      content === undefined ||
+      content === '' ||
+      (Array.isArray(content) && content.length === 0)
+    ) {
+      return;
+    }
+
+    const section = document.createElement('section');
+    section.className = 'case-detail-section';
+
+    const title = document.createElement('h3');
+    title.className = 'case-detail-section__title';
+    title.textContent = heading;
+    section.appendChild(title);
+
+    if (options.list) {
+      const list = document.createElement('ul');
+      list.className = 'case-detail-list';
+
+      normalizeList(content, options.formatter || text).forEach((item) => {
+        const li = document.createElement('li');
+        li.textContent = item;
+        list.appendChild(li);
+      });
+
+      section.appendChild(list);
+    } else if (options.people) {
+      const people = normalizeList(content, normalizePerson);
+
+      if (!people.length) return;
+
+      const list = document.createElement('div');
+      list.className = 'case-people-list';
+
+      people.forEach((person) => {
+        const chip = document.createElement('span');
+        chip.className = 'case-person-chip';
+
+        const icon = document.createElement('i');
+        icon.className = 'fa-solid fa-user-tie';
+
+        const name = document.createElement('span');
+        name.textContent = person;
+
+        chip.append(icon, name);
+        list.appendChild(chip);
+      });
+
+      section.appendChild(list);
+    } else {
+      const paragraph = document.createElement('p');
+      paragraph.className = 'case-detail-section__content';
+      paragraph.textContent = String(content);
+      section.appendChild(paragraph);
+    }
+
+    parent.appendChild(section);
+  }
+
+  function appendArguments(parent, args) {
+    if (!args || typeof args !== 'object') return;
+
+    const petitioner = args.petitioner;
+    const respondent = args.respondent;
+
+    if (!petitioner && !respondent) return;
+
+    const section = document.createElement('section');
+    section.className = 'case-detail-section';
+
+    appendText(section, 'h3', 'case-detail-section__title', 'Arguments');
+
+    const grid = document.createElement('div');
+    grid.className = 'case-arguments-grid';
+
+    [
+      ['Petitioner', petitioner],
+      ['Respondent', respondent]
+    ].forEach(([heading, content]) => {
+      if (!content) return;
+
+      const card = document.createElement('div');
+      card.className = 'case-argument-card';
+
+      appendText(card, 'h4', '', heading);
+      appendText(card, 'p', '', content);
+
+      grid.appendChild(card);
+    });
+
+    section.appendChild(grid);
+    parent.appendChild(section);
+  }
+
+  function extractPayload(response) {
+    const data = response?.data ?? response;
+
+    let cases = [];
+
+    if (Array.isArray(data)) {
+      cases = data;
+    } else if (Array.isArray(data?.cases)) {
+      cases = data.cases;
+    } else if (Array.isArray(data?.results)) {
+      cases = data.results;
+    } else if (Array.isArray(data?.documents)) {
+      cases = data.documents;
+    }
+
+    const pagination =
+      response?.pagination ||
+      data?.pagination ||
+      response?.data?.pagination ||
+      {};
+
+    return { cases, pagination };
+  }
+
+  function getCaseIdentifier(caseData) {
+    return caseData?._id || caseData?.id || caseData?.caseId;
+  }
 
   async function init() {
     const user = window.Auth.guard();
@@ -17,159 +227,413 @@
     window.Navbar.init(user);
 
     bindEvents();
+    await loadCases();
   }
 
   function bindEvents() {
-    qs('#caselaw-search-form').addEventListener('submit', (e) => {
-      e.preventDefault();
-      const query = qs('#caselaw-query').value.trim();
-      if (query) performSearch(query);
+    const form = $('#caselaw-search-form');
+    const input = $('#caselaw-query');
+
+    form?.addEventListener('submit', (event) => {
+      event.preventDefault();
+
+      state.query = input.value.trim();
+      state.actName = '';
+      state.page = 1;
+
+      loadCases();
     });
 
-    // Act browse buttons
-    document.querySelectorAll('#act-browse-list [data-act]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const act = btn.dataset.act;
-        qs('#caselaw-query').value = act;
-        performSearch(act);
+    document.querySelectorAll('#act-browse-list [data-act]').forEach((button) => {
+      button.addEventListener('click', () => {
+        state.actName = button.dataset.act || '';
+        state.query = '';
+        state.page = 1;
+
+        if (input) input.value = '';
+
+        document.querySelectorAll('#act-browse-list [data-act]').forEach((item) => {
+          item.classList.toggle('is-active', item === button);
+        });
+
+        loadCases();
       });
     });
 
-    qs('#case-modal-close').addEventListener('click', closeCaseModal);
-    qs('#case-modal-close-btn').addEventListener('click', closeCaseModal);
-    qs('#case-modal-backdrop').addEventListener('click', (e) => {
-      if (e.target.id === 'case-modal-backdrop') closeCaseModal();
+    $('#case-modal-close')?.addEventListener('click', closeCaseModal);
+    $('#case-modal-close-btn')?.addEventListener('click', closeCaseModal);
+
+    $('#case-modal-backdrop')?.addEventListener('click', (event) => {
+      if (event.target.id === 'case-modal-backdrop') {
+        closeCaseModal();
+      }
+    });
+
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') closeCaseModal();
     });
   }
 
-  async function performSearch(query) {
-    state.query = query;
-    const listEl = qs('#caselaw-list');
-    const countEl = qs('#caselaw-count');
-    listEl.innerHTML = '';
+  async function loadCases() {
+    const requestId = ++state.requestId;
+    const list = $('#caselaw-list');
+    const count = $('#caselaw-count');
 
-    // Show skeleton
+    if (!list || !count) return;
+
+    list.innerHTML = '';
+    count.textContent = 'Loading cases...';
+
     for (let i = 0; i < 3; i++) {
-      listEl.appendChild(el('div', { class: 'card mb-3' }, [
-        el('div', { class: 'skeleton', style: 'width:60%;height:16px;margin-bottom:8px;' }),
-        el('div', { class: 'skeleton', style: 'width:100%;height:40px;' })
-      ]));
+      const skeleton = document.createElement('div');
+      skeleton.className = 'case-skeleton';
+      skeleton.innerHTML = `
+        <div class="case-skeleton__line"></div>
+        <div class="case-skeleton__line short"></div>
+        <div class="case-skeleton__line"></div>
+      `;
+      list.appendChild(skeleton);
     }
 
     try {
-      // Use search endpoint with documentType filter
-      const result = await window.Api.search.query({
-        q: query,
+      const params = {
         page: state.page,
-        limit: state.limit,
-        documentType: 'Judgment'
-      });
-      
-      const data = result.data || {};
-      const results = data.results || [];
-      const pagination = data.pagination || {};
+        limit: state.limit
+      };
 
-      renderResults(results, pagination);
-    } catch (err) {
-      listEl.innerHTML = '';
-      listEl.appendChild(el('div', { class: 'empty-state' }, [
-        el('i', { class: 'fa-regular fa-scale-balanced empty-state__icon' }),
-        el('div', { class: 'empty-state__title' }, ['Search failed']),
-        el('div', { class: 'empty-state__message' }, [err.message])
-      ]));
+      if (state.query) params.q = state.query;
+
+      const response = state.actName
+        ? await window.Api.caseLaw.getByAct(state.actName)
+        : await window.Api.caseLaw.search(params);
+
+      if (requestId !== state.requestId) return;
+
+      const result = extractPayload(response);
+      renderCases(result.cases, result.pagination);
+    } catch (error) {
+      if (requestId !== state.requestId) return;
+
+      list.innerHTML = '';
+      count.textContent = 'Unable to load cases';
+
+      const message = document.createElement('div');
+      message.className = 'case-empty-state';
+      appendText(message, 'h3', '', 'Could not load case laws');
+      appendText(message, 'p', '', error.message || 'Please try again.');
+      list.appendChild(message);
     }
   }
 
-  function renderResults(results, pagination) {
-    const listEl = qs('#caselaw-list');
-    const countEl = qs('#caselaw-count');
-    listEl.innerHTML = '';
+  function renderCases(cases, pagination = {}) {
+    const list = $('#caselaw-list');
+    const count = $('#caselaw-count');
 
-    if (!results || results.length === 0) {
-      countEl.textContent = '0 cases found';
-      listEl.appendChild(el('div', { class: 'empty-state' }, [
-        el('i', { class: 'fa-regular fa-scale-balanced empty-state__icon' }),
-        el('div', { class: 'empty-state__title' }, ['No cases found']),
-        el('div', { class: 'empty-state__message' }, ['Try adjusting your search terms.'])
-      ]));
+    list.innerHTML = '';
+
+    if (!cases.length) {
+      count.textContent = '0 cases found';
+
+      const empty = document.createElement('div');
+      empty.className = 'case-empty-state';
+
+      appendText(empty, 'h3', '', 'No judgments found');
+      appendText(
+        empty,
+        'p',
+        '',
+        'Try another case name, citation, Act, section or keyword.'
+      );
+
+      list.appendChild(empty);
+      $('#caselaw-pagination').innerHTML = '';
       return;
     }
 
-    countEl.textContent = `${pagination.total || results.length} cases found`;
+    const total = pagination.total ?? cases.length;
+    count.textContent = `${total} ${total === 1 ? 'case' : 'cases'} found`;
 
-    results.forEach((doc) => {
-      const card = el('div', { class: 'card mb-3', style: 'cursor:pointer;' }, [
-        el('div', { class: 'flex justify-between items-start mb-2' }, [
-          el('h4', { class: 'font-semibold text-accent' }, [
-            doc.title || doc.documentName || 'Untitled Case'
-          ]),
-          el('span', { class: 'badge badge--neutral' }, [doc.documentType || 'Judgment'])
-        ]),
-        el('div', { class: 'flex flex-wrap gap-2 mb-2' }, [
-          doc.actName ? el('span', { class: 'citation__act text-sm' }, [doc.actName]) : null,
-          doc.section ? el('span', { class: 'citation__section text-sm' }, [`Sec. ${doc.section}`]) : null,
-          doc.citation ? el('span', { class: 'text-sm text-secondary' }, [doc.citation]) : null
-        ].filter(Boolean)),
-        el('p', { class: 'text-sm text-secondary', style: 'display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;' }, [
-          doc.summary || doc.content?.slice(0, 300) || 'No content available'
-        ]),
-        doc.keywords ? el('div', { class: 'mt-2 flex flex-wrap gap-1' },
-          doc.keywords.slice(0, 3).map((kw) => el('span', { class: 'badge badge--neutral' }, [kw]))
-        ) : null
-      ]);
+    cases.forEach((caseData) => {
+      const card = document.createElement('article');
+      card.className = 'case-result-card';
+      card.tabIndex = 0;
+      card.setAttribute('role', 'button');
 
-      card.addEventListener('click', () => openCaseModal(doc));
-      listEl.appendChild(card);
-    });
+      const header = document.createElement('div');
+      header.className = 'case-result-card__header';
 
-    window.Utils.renderPagination(qs('#caselaw-pagination'), {
-      page: pagination.page || 1,
-      totalPages: pagination.totalPages || 1,
-      total: pagination.total,
-      onChange: (p) => {
-        state.page = p;
-        performSearch(state.query);
+      const title = document.createElement('h3');
+      title.textContent = caseData.title || 'Untitled Case';
+
+      const importance = caseData.importance
+        ? humanize(caseData.importance)
+        : '';
+
+      if (importance) {
+        appendBadge(header, importance, 'case-badge--importance');
       }
+
+      header.appendChild(title);
+      card.appendChild(header);
+
+      const meta = document.createElement('div');
+      meta.className = 'case-result-card__meta';
+
+      [
+        caseData.court,
+        caseData.citation,
+        caseData.judgmentDate ? formatDate(caseData.judgmentDate) : ''
+      ].filter(Boolean).forEach((value) => {
+        appendText(meta, 'span', '', value);
+      });
+
+      card.appendChild(meta);
+
+      const tags = document.createElement('div');
+      tags.className = 'case-result-card__tags';
+
+      if (caseData.actName) appendBadge(tags, caseData.actName);
+      if (caseData.section) appendBadge(tags, `Section ${caseData.section}`);
+      if (caseData.category) appendBadge(tags, humanize(caseData.category));
+
+      if (tags.childElementCount) card.appendChild(tags);
+
+      appendText(
+        card,
+        'p',
+        'case-result-card__summary',
+        caseData.summary || 'No summary is available for this judgment.'
+      );
+
+      const footer = document.createElement('div');
+      footer.className = 'case-result-card__footer';
+
+      appendText(footer, 'span', '', 'View judgment details');
+
+      const arrow = document.createElement('i');
+      arrow.className = 'fa-solid fa-arrow-right';
+      footer.appendChild(arrow);
+
+      card.appendChild(footer);
+
+      const identifier = getCaseIdentifier(caseData);
+
+      card.addEventListener('click', () => openCase(caseData));
+      card.addEventListener('keydown', (event) => {
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          openCase(caseData);
+        }
+      });
+
+      card.dataset.caseId = identifier || '';
+      list.appendChild(card);
     });
+
+    renderPagination(pagination);
   }
 
-  function openCaseModal(doc) {
-    const modal = qs('#case-modal-backdrop');
-    qs('#case-modal-title').textContent = doc.title || doc.documentName || 'Case';
-    qs('#case-modal-citation').textContent = `${doc.actName || ''} ${doc.section ? `· Sec. ${doc.section}` : ''} ${doc.citation ? `· ${doc.citation}` : ''}`;
+  function renderPagination(pagination = {}) {
+    const container = $('#caselaw-pagination');
+    if (!container) return;
 
-    const body = qs('#case-modal-body');
-    body.innerHTML = '';
-    body.appendChild(el('div', { class: 'mb-4' }, [
-      el('div', { class: 'flex flex-wrap gap-2 mb-3' }, [
-        doc.documentType ? el('span', { class: 'badge badge--neutral' }, [doc.documentType]) : null,
-        doc.actName ? el('span', { class: 'badge badge--accent' }, [doc.actName]) : null,
-        doc.section ? el('span', { class: 'badge badge--accent' }, [`Sec. ${doc.section}`]) : null,
-        doc.offenceType ? el('span', { class: 'badge badge--neutral' }, [doc.offenceType]) : null
-      ].filter(Boolean)),
-      doc.summary ? el('div', { class: 'text-sm mb-3' }, [
-        el('h5', { class: 'font-medium mb-1' }, ['Summary']),
-        el('p', {}, [doc.summary])
-      ]) : null,
-      el('div', { class: 'text-sm', style: 'white-space:pre-wrap;line-height:1.8;' }, [doc.content || 'No full text available.']),
-      doc.examples ? el('div', { class: 'mt-4' }, [
-        el('h5', { class: 'font-medium mb-2' }, ['Key Points']),
-        el('ul', { class: 'text-sm list-disc pl-5' }, doc.examples.map((ex) => el('li', {}, [ex])))
-      ]) : null,
-      doc.complianceChecklist ? el('div', { class: 'mt-4' }, [
-        el('h5', { class: 'font-medium mb-2' }, ['Compliance Impact']),
-        el('ul', { class: 'text-sm list-disc pl-5' }, doc.complianceChecklist.map((item) => el('li', {}, [item])))
-      ]) : null
-    ]));
+    container.innerHTML = '';
 
-    const chatBtn = qs('#case-modal-chat-btn');
-    chatBtn.href = `chat.html?q=${encodeURIComponent(`Explain the case of ${doc.title || doc.documentName || 'this case'} and its implications under ${doc.actName || 'cyber law'}`)}`;
+    const currentPage = Number(pagination.page || state.page || 1);
+    const totalPages = Number(pagination.totalPages || 1);
+
+    if (totalPages <= 1) return;
+
+    const previous = document.createElement('button');
+    previous.className = 'btn btn--outline btn--sm';
+    previous.textContent = 'Previous';
+    previous.disabled = currentPage <= 1;
+    previous.addEventListener('click', () => {
+      state.page = currentPage - 1;
+      loadCases();
+    });
+
+    const next = document.createElement('button');
+    next.className = 'btn btn--outline btn--sm';
+    next.textContent = 'Next';
+    next.disabled = currentPage >= totalPages;
+    next.addEventListener('click', () => {
+      state.page = currentPage + 1;
+      loadCases();
+    });
+
+    const label = document.createElement('span');
+    label.className = 'case-pagination-label';
+    label.textContent = `Page ${currentPage} of ${totalPages}`;
+
+    container.append(previous, label, next);
+  }
+
+  async function openCase(caseData) {
+    const modal = $('#case-modal-backdrop');
+    const body = $('#case-modal-body');
+    const title = $('#case-modal-title');
+    const citation = $('#case-modal-citation');
+
+    const identifier = getCaseIdentifier(caseData);
+
+    title.textContent = caseData.title || 'Case Details';
+    citation.textContent = caseData.citation || '';
+    body.innerHTML = '<div class="case-loading">Loading judgment details...</div>';
 
     modal.classList.add('is-open');
+    document.body.classList.add('case-modal-open');
+
+    const requestId = ++state.requestId;
+
+    try {
+      let fullCase = caseData;
+
+      if (identifier) {
+        const response = await window.Api.caseLaw.get(identifier);
+        const data = response?.data ?? response;
+
+        fullCase =
+          data?.case ||
+          data?.caseLaw ||
+          data?.data ||
+          data ||
+          caseData;
+      }
+
+      // Ignore stale responses when another case was opened or the modal was closed.
+      if (
+        requestId !== state.requestId ||
+        !modal.classList.contains('is-open')
+      ) return;
+
+      renderCaseDetails(fullCase);
+    } catch (error) {
+      body.innerHTML = '';
+
+      const message = document.createElement('div');
+      message.className = 'case-empty-state';
+      appendText(message, 'h3', '', 'Unable to load full judgment');
+      appendText(message, 'p', '', error.message);
+      body.appendChild(message);
+    }
+
+    const chatButton = $('#case-modal-chat-btn');
+    const caseTitle = fullCase.title || 'this case';
+
+    chatButton.href =
+      `chat.html?q=${encodeURIComponent(
+        `Explain the judgment in ${caseTitle}. Summarise its facts, legal issues, reasoning, holding and implications.`
+      )}`;
+  }
+
+  function renderCaseDetails(caseData) {
+    const body = $('#case-modal-body');
+    const title = $('#case-modal-title');
+    const citation = $('#case-modal-citation');
+
+    body.innerHTML = '';
+
+    title.textContent = caseData.title || 'Case Details';
+    citation.textContent = caseData.citation || '';
+
+    // Overview / hero
+    const hero = document.createElement('div');
+    hero.className = 'case-detail-hero';
+
+    const badges = document.createElement('div');
+    badges.className = 'case-detail-badges';
+
+    if (caseData.category) appendBadge(badges, humanize(caseData.category));
+    if (caseData.importance) appendBadge(badges, humanize(caseData.importance), 'case-badge--importance');
+    if (caseData.outcome) appendBadge(badges, humanize(caseData.outcome), 'case-badge--outcome');
+
+    hero.appendChild(badges);
+
+    const metaGrid = document.createElement('div');
+    metaGrid.className = 'case-detail-meta-grid';
+
+    const metaItems = [
+      ['Court', caseData.court],
+      ['Judgment date', formatDate(caseData.judgmentDate)],
+      ['Jurisdiction', humanize(caseData.jurisdiction)],
+      ['Bench', caseData.bench],
+      ['Act', caseData.actName],
+      ['Section', caseData.section ? `Section ${caseData.section}` : '']
+    ];
+
+    metaItems.forEach(([label, value]) => {
+      if (!value || value === 'Date not available') return;
+
+      const item = document.createElement('div');
+      item.className = 'case-meta-item';
+
+      appendText(item, 'span', 'case-meta-item__label', label);
+      appendText(item, 'strong', 'case-meta-item__value', value);
+
+      metaGrid.appendChild(item);
+    });
+
+    hero.appendChild(metaGrid);
+    body.appendChild(hero);
+
+    appendSection(body, 'Case Summary', caseData.summary);
+    appendSection(body, 'Facts of the Case', caseData.facts);
+    appendSection(body, 'Legal Issues', caseData.issues, { list: true });
+
+    appendArguments(body, caseData.arguments || caseData.caseArguments);
+
+    appendSection(body, 'Court’s Reasoning', caseData.reasoning);
+    appendSection(body, 'Decision', caseData.decision);
+    appendSection(body, 'Holding', caseData.holding);
+    appendSection(body, 'Ratio Decidendi', caseData.ratio);
+    appendSection(body, 'Obiter Dicta', caseData.obiter);
+
+    appendSection(body, 'Legal Principles', caseData.legalPrinciples, { list: true });
+    appendSection(body, 'Penalties / Directions', caseData.penalties, { list: true });
+
+    appendSection(body, 'Judges', caseData.judges, {
+      people: true,
+      formatter: normalizePerson
+    });
+
+    appendSection(body, 'Precedent Cases', caseData.precedentCases, { list: true });
+    appendSection(body, 'Subsequent Cases', caseData.subsequentCases, { list: true });
+
+    appendSection(body, 'Related Acts', caseData.relatedActs, { list: true });
+    appendSection(body, 'Related Sections', caseData.relatedSections, { list: true });
+    appendSection(body, 'Keywords', caseData.keywords, { list: true });
+    appendSection(body, 'Tags', caseData.tags, { list: true });
+
+    if (caseData.fullText) {
+      appendSection(body, 'Full Judgment Text', caseData.fullText);
+    }
+
+    if (caseData.source?.url) {
+      const sourceSection = document.createElement('section');
+      sourceSection.className = 'case-detail-section';
+
+      appendText(sourceSection, 'h3', 'case-detail-section__title', 'Source');
+
+      const link = document.createElement('a');
+      link.className = 'case-source-link';
+      link.href = caseData.source.url;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      link.textContent = caseData.source.name || 'View original source';
+
+      sourceSection.appendChild(link);
+      body.appendChild(sourceSection);
+    }
+
+    if (!body.children.length) {
+      appendText(body, 'p', 'case-detail-section__content', 'No additional details are available.');
+    }
   }
 
   function closeCaseModal() {
-    qs('#case-modal-backdrop').classList.remove('is-open');
+    $('#case-modal-backdrop')?.classList.remove('is-open');
+    document.body.classList.remove('case-modal-open');
   }
 
   document.addEventListener('DOMContentLoaded', init);

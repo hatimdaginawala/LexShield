@@ -63,24 +63,59 @@ class ApiResponse {
     return this.error(res, message, HTTP_STATUS.TOO_MANY_REQUESTS);
   }
 
-  static paginated(res, data, page, limit, total, message = 'Success') {
-    const totalPages = Math.ceil(total / limit);
-    return res.status(HTTP_STATUS.OK).json({
-      success: true,
-      statusCode: HTTP_STATUS.OK,
-      message,
-      data,
-      pagination: {
-        page: parseInt(page, 10),
-        limit: parseInt(limit, 10),
-        total,
-        totalPages,
-        hasNext: page < totalPages,
-        hasPrevious: page > 1
-      },
-      timestamp: new Date().toISOString()
-    });
+static paginated(res, data, paginationOrPage, limit, total, message = 'Success') {
+  let pagination;
+
+  // New format: pagination object from CaseLawService
+  if (
+    paginationOrPage &&
+    typeof paginationOrPage === 'object'
+  ) {
+    pagination = paginationOrPage;
+
+    if (typeof limit === 'string') {
+      message = limit;
+    }
+
+    const page = Number(pagination.page) || 1;
+    const pageLimit = Number(pagination.limit) || 20;
+    const totalRecords = Number(pagination.total) || 0;
+    const totalPages = Math.ceil(totalRecords / pageLimit);
+
+    pagination = {
+      page,
+      limit: pageLimit,
+      total: totalRecords,
+      totalPages,
+      hasNext: page < totalPages,
+      hasPrevious: page > 1
+    };
+  } else {
+    // Existing format used by other modules
+    const page = Number(paginationOrPage) || 1;
+    const pageLimit = Number(limit) || 20;
+    const totalRecords = Number(total) || 0;
+    const totalPages = Math.ceil(totalRecords / pageLimit);
+
+    pagination = {
+      page,
+      limit: pageLimit,
+      total: totalRecords,
+      totalPages,
+      hasNext: page < totalPages,
+      hasPrevious: page > 1
+    };
   }
+
+  return res.status(HTTP_STATUS.OK).json({
+    success: true,
+    statusCode: HTTP_STATUS.OK,
+    message,
+    data,
+    pagination,
+    timestamp: new Date().toISOString()
+  });
+}
 }
 
 module.exports = ApiResponse;
